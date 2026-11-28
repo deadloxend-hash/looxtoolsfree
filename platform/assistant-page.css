@@ -52,3 +52,11 @@ body#loox-assistant-page.ai-chat.loox-assistant-refined [hidden]{display:none!im
 }
 @media(max-height:680px){body#loox-assistant-page.ai-chat.loox-assistant-refined:not(.assistant-has-conversation) .ai-chat-body{justify-content:flex-start!important;padding-top:20px!important}.assistant-welcome .assistant-mark{display:none}.assistant-welcome h1{font-size:30px}.assistant-eyebrow{margin-bottom:8px}body#loox-assistant-page.ai-chat.loox-assistant-refined .assistant-welcome{margin-bottom:18px}.assistant-starter small{display:none}.assistant-starter{min-height:44px;padding:11px}body#loox-assistant-page.ai-chat.loox-assistant-refined .assistant-starters{margin-top:12px}}
 @media(prefers-reduced-motion:reduce){body#loox-assistant-page.ai-chat.loox-assistant-refined *{animation:none!important;transition:none!important}}
+
+/* Chat history is docked in the shared drawer, outside the image session rail. */
+body#loox-assistant-page #aiRecentPanel .loox-chat-recent-label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:6px 0;margin:0 0 8px}
+body#loox-assistant-page #aiNewChat{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px;height:36px;min-width:36px;min-height:36px;box-sizing:border-box;margin:0;padding:8px;border:1px solid #7da8da2e;border-radius:10px;background:#14283d;color:#a9ccef;box-shadow:none;cursor:pointer;line-height:1;letter-spacing:normal;transition:background .15s,border-color .15s}
+body#loox-assistant-page #aiNewChat svg{display:block;width:18px;height:18px;flex:none;pointer-events:none}
+body#loox-assistant-page #aiNewChat:hover{background:#1d3855;border-color:#69aafa70;color:#e3f2ff}
+body#loox-assistant-page #aiNewChat:focus-visible{outline:2px solid #91ccff;outline-offset:3px}
+body#loox-assistant-page #aiNewChat:active{background:#244768}
