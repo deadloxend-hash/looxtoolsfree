@@ -1,0 +1,29 @@
+/* Public utilities content. No styles reach the shared navigation or tool cards. */
+.utilities-page .ut-guides{padding:64px 0 24px;color:var(--ut-text,#e9f0fa);border-top:1px solid var(--ut-line,#243448)}
+.ut-guides-heading{max-width:780px;margin:0 0 30px}
+.ut-guides [id]{scroll-margin-top:90px}
+.ut-guides h2{margin:10px 0 18px;font-size:clamp(25px,3vw,36px);font-weight:650;line-height:1.2;letter-spacing:-.035em;text-wrap:balance}
+.ut-guides p{font-size:14px;line-height:1.85;color:var(--ut-muted,#94a8c0);margin:0 0 16px}
+.ut-guides a{color:var(--ut-blue,#78b9ff);text-underline-offset:4px;text-decoration-thickness:1px}
+.ut-guides a:hover{color:var(--ut-text,#e9f0fa)}
+.ut-guides a:focus-visible,.ut-guides summary:focus-visible{outline:2px solid var(--ut-blue,#78b9ff);outline-offset:4px;border-radius:4px}
+.ut-workflow-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.ut-workflow{padding:26px 24px;border:1px solid var(--ut-line,#243448);background:var(--ut-panel,#101b2b);border-radius:18px;min-width:0}
+.ut-guide-number{font:650 10px/1.4 Inter,system-ui,sans-serif;letter-spacing:.12em;color:var(--ut-blue,#78b9ff)}
+.ut-workflow h3{margin:15px 0;font-size:20px;line-height:1.3;letter-spacing:-.025em;font-weight:600}
+.ut-workflow p{font-size:13px;line-height:1.8}
+.ut-workflow ol{padding-left:19px;margin:20px 0 0;color:var(--ut-muted,#94a8c0);font-size:12px;line-height:1.8}
+.ut-workflow li{padding-left:4px;margin:12px 0}
+.ut-guide-pair{display:grid;grid-template-columns:1fr 1fr;gap:48px;padding:56px 0;border-bottom:1px solid var(--ut-line,#243448)}
+.ut-guide-pair h2{font-size:clamp(23px,2.6vw,30px)}
+.ut-guide-link{display:inline-flex;align-items:center;gap:16px;font-size:13px;margin-top:6px}
+.ut-guide-faq{display:grid;grid-template-columns:.8fr 1.2fr;gap:56px;padding:50px 0 16px}
+.ut-guide-faq h2{font-size:clamp(24px,2.7vw,32px)}
+.ut-guide-faq details{border-bottom:1px solid var(--ut-line,#243448)}
+.ut-guide-faq summary{padding:18px 28px 18px 0;font-size:13px;line-height:1.6;cursor:pointer;font-weight:550;position:relative;list-style:none}
+.ut-guide-faq summary::-webkit-details-marker{display:none}
+.ut-guide-faq summary::after{content:'+';position:absolute;right:2px;top:18px;font-size:18px;color:var(--ut-blue,#78b9ff)}
+.ut-guide-faq details[open] summary::after{content:'−'}
+.ut-guide-faq details p{font-size:13px;padding:0 12px 12px 0}
+@media(max-width:900px){.ut-workflow-grid{grid-template-columns:1fr}.ut-workflow{padding:24px}.ut-guide-pair{gap:30px}.ut-guide-faq{gap:30px}}
+@media(max-width:600px){.utilities-page .ut-guides{padding-top:40px}.ut-guides p{font-size:13px}.ut-guide-pair,.ut-guide-faq{grid-template-columns:1fr;gap:26px;padding:34px 0}.ut-guides-heading{margin-bottom:24px}.ut-workflow-grid{gap:12px}.ut-workflow{padding:22px 20px}.ut-guide-faq summary{font-size:13px}}
