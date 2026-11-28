@@ -60,3 +60,13 @@ body#loox-assistant-page #aiNewChat svg{display:block;width:18px;height:18px;fle
 body#loox-assistant-page #aiNewChat:hover{background:#1d3855;border-color:#69aafa70;color:#e3f2ff}
 body#loox-assistant-page #aiNewChat:focus-visible{outline:2px solid #91ccff;outline-offset:3px}
 body#loox-assistant-page #aiNewChat:active{background:#244768}
+
+/* Let an Android pull at the top of the chat reach the browser's refresh action. */
+@media(max-width:900px){
+ html:has(body#loox-assistant-page){overflow-y:auto!important;overscroll-behavior-y:auto!important}
+ body#loox-assistant-page{overscroll-behavior-y:auto!important}
+ body#loox-assistant-page #aiThread,
+ body#loox-assistant-page .ai-chat-body{overscroll-behavior-y:auto!important}
+}
+body#loox-assistant-page #aiRefreshPage{display:flex;align-items:center;gap:10px;border-top:1px solid #7da8da26;margin-top:4px;border-radius:0 0 8px 8px}
+body#loox-assistant-page #aiRefreshPage svg{width:16px;height:16px;flex:none}

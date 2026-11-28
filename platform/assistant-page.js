@@ -5,6 +5,19 @@
  const prompt=document.getElementById('aiPrompt'),welcome=document.getElementById('assistantWelcome');
  const form=document.getElementById('aiForm'),wrap=form?.closest('.ai-composer-wrap');
  if(!thread||!prompt||!welcome||!form||!wrap)return;
+ // A direct reload remains available when the browser does not offer pull-to-refresh.
+ const tools=document.getElementById('aiToolsMenu');
+ if(tools){
+  const refresh=document.createElement('button');refresh.type='button';refresh.id='aiRefreshPage';
+  refresh.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5 M4 17v-5h5"/><path d="M6 7a7 7 0 0 1 12-1l2 6 M4 12l2 6a7 7 0 0 0 12-1"/></svg><span>Refresh page</span>';
+  refresh.addEventListener('click',()=>{
+   if(document.getElementById('aiSend')?.disabled){
+    const status=document.getElementById('aiStatus');if(status)status.textContent='Wait for the current reply to finish before refreshing.';
+    return;
+   }
+   location.reload();
+  });tools.append(refresh);
+ }
  const ideas=document.createElement('section');ideas.className='assistant-starters';ideas.setAttribute('aria-label','Start a conversation');
  const specs=[
   ['Write & refine','Find the right words','Help me improve a piece of writing. Ask me to paste my draft and tell you the audience and tone.', '<path d="m15 5 4 4 M4 20l4-1 12-12a3 3 0 0 0-4-4L4 15v5Z"/>'],
