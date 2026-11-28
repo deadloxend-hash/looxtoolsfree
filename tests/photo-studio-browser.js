@@ -10,6 +10,7 @@ async function check(name,fn){checks++;const row=document.createElement('tr');tr
 const id=name=>doc.getElementById(name);
 async function clickText(text){const b=[...doc.querySelectorAll('#panelContent button')].find(b=>b.textContent.trim()===text);assert(b,'Missing button '+text);b.click();await idle()}
 async function tool(name){if(win.innerWidth<768&&id('inspector').classList.contains('open')&&id('panelTitle').textContent.toLowerCase()===name)return;doc.querySelector(`.rail [data-tab="${name}"]`).click();await idle()}
+async function enableDraw(){if(![...doc.querySelectorAll('#panelContent button')].some(b=>b.textContent.trim()==='✓ Draw mode'))await clickText('Draw mode')}
 async function number(name,value){const input=doc.querySelector(`input[aria-label="${name} value"]`);assert(input,'Missing control '+name);input.value=value;input.dispatchEvent(new win.Event('change',{bubbles:true}));await idle()}
 const pixels=()=>id('canvas').getContext('2d').getImageData(0,0,id('canvas').width,id('canvas').height).data;
 const equalPixels=(a,b)=>a.length===b.length&&a.every((v,i)=>Math.abs(v-b[i])<=1);
@@ -39,7 +40,7 @@ document.querySelector('#run').onclick=async()=>{
    event('pointerdown',h,hx,hy);event('pointermove',h,hx-45,hy-30);event('pointerup',h,hx-45,hy-30);await idle();const dims=id('photoSizeBadge').textContent.match(/(\d+) × (\d+)/);assert(Math.abs(Number(dims[1])/Number(dims[2])-1.5)<.02,'Corner resize distorted aspect');id('undo').click();await idle();assert(equalPixels(original,pixels()),'Resize undo lost original quality');return 'Simulated pointer events; cancellation, ratio and undo checked';
   });
   await check('Drawing stroke and selective blur undo',async()=>{
-   await tool('draw');await clickText('Draw mode');const canvas=id('canvas'),r=canvas.getBoundingClientRect(),before=pixels().slice();
+   await tool('draw');await enableDraw();const canvas=id('canvas'),r=canvas.getBoundingClientRect(),before=pixels().slice();
    const event=(type,x,y)=>canvas.dispatchEvent(new win.PointerEvent(type,{bubbles:true,pointerId:41,pointerType:'mouse',clientX:r.left+x*r.width,clientY:r.top+y*r.height,buttons:type==='pointerup'?0:1}));
    event('pointerdown',.2,.2);event('pointermove',.6,.7);event('pointerup',.6,.7);await idle();assert(!equalPixels(before,pixels()),'Drawing stroke not visible');id('undo').click();await idle();assert(equalPixels(before,pixels()),'Stroke undo failed');
    await tool('layers');await clickText('Main photo');await tool('retouch');await clickText('Blur brush');const rr=canvas.getBoundingClientRect();
@@ -82,7 +83,7 @@ document.querySelector('#run').onclick=async()=>{
    await tool('tools');assert(id('movePhoto').getAttribute('aria-pressed')==='true','Returning to Tools disabled photo dragging');
   });
   await check('Drawing uses a display-sized preview and hides transformation handles',async()=>{
-   await tool('draw');await clickText('Draw mode');assert(id('photoSelection').hidden,'Photo resize handles are active over drawing');
+   await tool('draw');await enableDraw();assert(id('photoSelection').hidden,'Photo resize handles are active over drawing');
    const c=id('canvas'),r=c.getBoundingClientRect(),before=pixels().slice();
    const pointer=(type,x,y)=>c.dispatchEvent(new win.PointerEvent(type,{bubbles:true,pointerId:72,pointerType:'mouse',clientX:r.left+r.width*x,clientY:r.top+r.height*y,button:0}));
    pointer('pointerdown',.1,.3);for(let n=0;n<120;n++)pointer('pointermove',.1+n*.006,.3+Math.sin(n/12)*.1);await idle();
@@ -90,12 +91,12 @@ document.querySelector('#run').onclick=async()=>{
    pointer('pointerup',.82,.3);await idle();assert(!equalPixels(before,pixels()),'Final drawing was not committed');id('undo').click();await idle();assert(equalPixels(before,pixels()),'Stroke did not undo as one operation');
   });
   await check('Cancelled strokes leave no pixels or unwanted photo movement',async()=>{
-   await tool('draw');await clickText('Draw mode');const c=id('canvas'),r=c.getBoundingClientRect(),before=pixels().slice();
+   await tool('draw');await enableDraw();const c=id('canvas'),r=c.getBoundingClientRect(),before=pixels().slice();
    for(const [type,x] of [['pointerdown',.2],['pointermove',.7],['pointercancel',.7]])c.dispatchEvent(new win.PointerEvent(type,{bubbles:true,pointerId:73,pointerType:'mouse',clientX:r.left+r.width*x,clientY:r.top+r.height*.4,button:0}));
    await idle();assert(equalPixels(before,pixels()),'Cancelled stroke persisted');assert(id('photoSelection').hidden,'Cancelled drawing exposed photo handles');
   });
   await check('Rectangle path does not refill an earlier brush stroke',async()=>{
-   await tool('draw');await clickText('Draw mode');const c=id('canvas'),r=c.getBoundingClientRect();
+   await tool('draw');await enableDraw();const c=id('canvas'),r=c.getBoundingClientRect();
    for(const [type,x] of [['pointerdown',.1],['pointermove',.8],['pointerup',.8]])c.dispatchEvent(new win.PointerEvent(type,{bubbles:true,pointerId:74,pointerType:'mouse',clientX:r.left+r.width*x,clientY:r.top+r.height*.85,button:0}));await idle();
    const before=pixels().slice();await tool('elements');await clickText('▢ Rectangle');await number('Horizontal position',20);await number('Vertical position',20);await number('Width',35);await number('Height',25);
    // A contaminated path also fills around the old round brush dot, far outside this rectangle.
@@ -116,7 +117,7 @@ document.querySelector('#run').onclick=async()=>{
   await check('Crop entire canvas and restore with undo',async()=>{await tool('tools');await clickText('⌗ Crop canvas');await clickText('1:1');await clickText('Apply crop');assert(id('canvas').width===160&&id('canvas').height===160,'Canvas crop dimensions wrong');id('undo').click();await idle();assert(id('canvas').width===240,'Canvas crop undo failed')});
   await check('Resize twice and undo restores original geometry',async()=>{await tool('resize');const widths=doc.querySelectorAll('.dimension-row input');widths[0].value=480;widths[1].value=320;await clickText('Apply size');assert(id('canvas').width===480&&id('canvas').height===320,'Resize failed');id('undo').click();await idle();assert(id('canvas').width===240,'Resize undo failed')});
   await check('Transparent and gradient backgrounds are independent',async()=>{await tool('resize');await clickText('Gradient background');assert(doc.querySelector('.canvas-transparency-backdrop').style.backgroundImage.includes('gradient'),'Gradient preview missing');await clickText('Transparent');assert(!doc.querySelector('.canvas-transparency-backdrop').style.backgroundImage,'Transparency not restored')});
-  await check('Drawing and retouch modes do not leak across tabs',async()=>{await tool('draw');await clickText('Draw mode');await tool('retouch');assert(![...doc.querySelectorAll('.action-grid button.selected')].some(b=>b.textContent==='Blur brush'),'Retouch inherited draw mode');await tool('layers');await clickText('Main photo')});
+  await check('Drawing and retouch modes do not leak across tabs',async()=>{await tool('draw');await enableDraw();await tool('retouch');assert(![...doc.querySelectorAll('.action-grid button.selected')].some(b=>b.textContent==='Blur brush'),'Retouch inherited draw mode');await tool('layers');await clickText('Main photo')});
   await check('PNG export matches visible pixels, without handles',async()=>{const expected=pixels().slice(),blob=await exportBlob();assert(blob.type==='image/png','Wrong PNG MIME');const bitmap=await win.createImageBitmap(blob),c=doc.createElement('canvas');c.width=bitmap.width;c.height=bitmap.height;c.getContext('2d').drawImage(bitmap,0,0);assert(equalPixels(expected,c.getContext('2d').getImageData(0,0,c.width,c.height).data),'Export does not match preview');assert(id('quality').disabled,'PNG quality is not disabled');id('closeExport').click()});
   await check('JPEG and WebP encoders produce correct MIME types',async()=>{for(const type of ['image/jpeg','image/webp']){const blob=await exportBlob(type);assert(blob.type===type,'Encoder silently fell back to '+blob.type);id('closeExport').click()}});
   await check('Custom export resolution and bounds validation',async()=>{await exportBlob();id('exportSize').value='custom';id('exportSize').dispatchEvent(new win.Event('change'));id('customExportWidth').value=300;id('customExportHeight').value=200;id('customExportWidth').dispatchEvent(new win.Event('input'));const start=encodings.length;await until(()=>encodings.length>start);const image=await win.createImageBitmap(encodings.at(-1));assert(image.width===300&&image.height===200,'Custom output resolution ignored');id('customExportWidth').value=9000;id('customExportWidth').dispatchEvent(new win.Event('input'));await until(()=>id('exportFileSize').textContent.includes('unavailable'));id('closeExport').click();id('exportSize').value='original'});
