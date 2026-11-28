@@ -77,7 +77,16 @@ async function client(restore=true){
  if(!restore)return clientSetup;
  if(!clientReady)clientReady=(async()=>{
   const api=clientSetup;
-  const restored=await verifiedStoredIdentity(api,()=>JSON.parse(authStorage.getItem(sessionKey)||'null'));
+  let verifiedSnapshot;
+  const restored=await verifiedStoredIdentity(api,()=>{
+   verifiedSnapshot=JSON.parse(authStorage.getItem(sessionKey)||'null');return verifiedSnapshot;
+  });
+  // Recheck after the awaited helper, immediately before committing visible identity.
+  const currentSnapshot=JSON.parse(authStorage.getItem(sessionKey)||'null');
+  if((currentSnapshot?.user?.id||null)!==(restored?.id||null))
+   throw Error('Your account changed. Retry to restore the current account.');
+  if(currentSnapshot?.access_token!==verifiedSnapshot?.access_token)
+   throw Error('Your session refreshed during verification. Please retry.');
   state.user=restored;state.identityVerified=true;previousIdentity=state.user?.id||null;return api;
  })().catch(e=>{clientReady=null;throw e;});
  return clientReady;
