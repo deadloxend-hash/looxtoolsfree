@@ -1,4 +1,4 @@
-import {withDeadline,authFetch} from './auth-restoration.js';
+import {authFetch,verifiedStoredIdentity,createRestorationRecovery} from './auth-restoration.js?v=restore-20261128';
 import {rememberChoice,authEventApplies,newOAuthAttempt,oauthAttemptKey,oauthVerifierStorage,googleAvailable,googleOAuthOptions,trustedOAuthURL,safeAuthReturn} from './auth-flow.js';
 import {createAuthStorage} from './auth-storage.js';
 import {billingURL} from './billing-url.js';
@@ -20,8 +20,8 @@ function link(label,href){const a=el('a',label);a.href=href;return a;}
 export function msg(node,text){if(!node)return;node.textContent=text;node.hidden=!text;}
 export async function config(){
  if(!loading)loading=fetch(endpoint+'?action=config',{signal:AbortSignal.timeout(8000),credentials:'omit'}).then(async r=>{
-  if(!r.ok)throw Error();state.config=await r.json();if(typeof document!=='undefined')document.dispatchEvent(new Event('loox-config'));return state.config;
- }).catch(()=>{loading=null;throw Error('The LOOX account service is unavailable. Please try again later.');});
+  if(!r.ok)throw Object.assign(Error('Account configuration request failed.'),{status:r.status});state.config=await r.json();if(typeof document!=='undefined')document.dispatchEvent(new Event('loox-config'));return state.config;
+ }).catch(cause=>{loading=null;throw Error('The LOOX account service is unavailable. Please try again later.',{cause});});
  return loading;
 }
 const rememberKey='loox-auth-storage',sessionKey='loox-account-v1',recentAccountsKey='loox-recent-accounts-v1';
@@ -40,6 +40,12 @@ function rememberRecentAccount(email){
 }
 
 const {storage:authStorage,hasStoredSession}=createAuthStorage();
+const restoreRecovery=createRestorationRecovery({
+ retry:()=>initialize({publicAccess:true,waitForAccount:true}),
+ canRetry:()=>hasStoredSession()&&!state.identityVerified&&!state.identityCommit&&
+  (typeof navigator==='undefined'||navigator.onLine!==false)&&
+  (typeof document==='undefined'||!document.hidden)
+});
 export async function loadAuthSDK(){
  if(!library)library=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=new URL('../vendor/supabase-2.118.0.js',import.meta.url);const timer=setTimeout(()=>{library=null;s.remove();reject(Error('Account library timed out. Check your connection and retry.'));},15000);s.onload=()=>{clearTimeout(timer);resolve();};s.onerror=()=>{clearTimeout(timer);library=null;reject(Error('Account library could not load.'));};document.head.append(s);});
  await library;
@@ -71,17 +77,7 @@ async function client(restore=true){
  if(!restore)return clientSetup;
  if(!clientReady)clientReady=(async()=>{
   const api=clientSetup;
-  const {data,error}=await withDeadline(api.auth.getSession());if(error)throw error;
-  let restored=null;
-  if(data.session){
-   const token=data.session.access_token;
-   const checked=await withDeadline(api.auth.getUser(token));
-   if(checked.error||!checked.data?.user)throw Error('Your account could not be verified. Check your connection and retry.');
-   // A logout or account switch during verification must never install the old identity.
-   const saved=JSON.parse(authStorage.getItem(sessionKey)||'null');
-   if(saved?.access_token!==token||saved.user?.id!==checked.data.user.id)throw Error('Your account changed. Retry to restore the current account.');
-   restored=checked.data.user;
-  }
+  const restored=await verifiedStoredIdentity(api,()=>JSON.parse(authStorage.getItem(sessionKey)||'null'));
   state.user=restored;state.identityVerified=true;previousIdentity=state.user?.id||null;return api;
  })().catch(e=>{clientReady=null;throw e;});
  return clientReady;
@@ -414,13 +410,14 @@ export async function buyCredits(){
 }
 export function pricing(){location.assign(nextAccountUrl('upgrade.html'));}
 export async function initialize({publicAccess=false,waitForAccount=true,retry=false}={}){
+ if(retry)restoreRecovery.reset();
  const accountPage=!!document.querySelector('[data-dashboard],[data-upgrade-page],[data-settings-page]');
  const needsClient=publicAccess||accountPage||hasStoredSession()||location.search.includes('code=');
  if(!initializationTask&&(!initialized||retry||needsClient&&!state.identityVerified)){
   initializationTask=(async()=>{
    state.authRestoring=hasStoredSession()&&!state.identityVerified;state.authRestoreError='';renderHeader();
-   try{if(needsClient)await client();initialized=true;}
-   catch(e){state.authRestoreError=e.message||'Account service unavailable.';if(accountPage){accountError=state.authRestoreError;state.accountError=accountError;msg(document.querySelector('[data-account-note]'),accountError);}}
+   try{if(needsClient)await client();initialized=true;restoreRecovery.succeeded();}
+   catch(e){state.authRestoreError=e.message||'Account service unavailable.';restoreRecovery.failed(e);if(accountPage){accountError=state.authRestoreError;state.accountError=accountError;msg(document.querySelector('[data-account-note]'),accountError);}}
    finally{state.authRestoring=false;renderHeader();document.dispatchEvent(new Event('loox-user'));}
   })().finally(()=>{initializationTask=null;});
  }
@@ -458,7 +455,8 @@ function drawDashboard(){
 if(typeof document!=='undefined'){
 document.addEventListener('loox-account',drawDashboard);
 document.addEventListener('loox-user',drawDashboard);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.user)refresh().catch(()=>{});});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(state.user)refresh().catch(()=>{});else restoreRecovery.resume();});
+window.addEventListener('online',()=>{if(state.user)refresh().catch(()=>{});else restoreRecovery.resume();});
 if(location.search.includes('payment=return')){const note=document.querySelector('[data-account-note]');if(note)msg(note,'Checkout returned. Credits appear once the payment provider confirms payment.');}
 initialize();
 }
