@@ -2,7 +2,7 @@ import {authFetch,verifiedStoredIdentity,createRestorationRecovery} from './auth
 import {rememberChoice,authEventApplies,newOAuthAttempt,oauthAttemptKey,oauthVerifierStorage,googleAvailable,googleOAuthOptions,trustedOAuthURL,safeAuthReturn} from './auth-flow.js';
 import {createAuthStorage} from './auth-storage.js';
 import {billingURL} from './billing-url.js';
-import {syncAccountAvatar} from './account-avatar.js?v=restore-20261127';
+import {syncAccountAvatar} from './account-avatar.js?v=avatar-20261129';
 const endpoint='https://looxtoolfree-backend.vercel.app/api/loox';
 export const terms='2026-11';
 export const labels={fill:'Generative Fill',background:'Background removal',upscale2:'2× upscale',upscale4:'4× upscale',erase:'Object eraser',generate:'Text to image',generate_video:'Text to video',enhance:'Image enhancer',uncrop:'Generative uncrop',restore:'Old photo restorer',retouch:'Skin retoucher',face_restore:'Face restoration',face_swap:'Face swap'};

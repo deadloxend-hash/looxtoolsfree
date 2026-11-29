@@ -659,7 +659,7 @@
 
  // The shared account module owns avatar loading and authentication timing.
  let sharedAvatar=null;
- import(url('platform/account-avatar.js?v=settings-2-20261124')).then(module=>{sharedAvatar=module;syncAccountHeader();});
+ import(url('platform/account-avatar.js?v=avatar-20261129')).then(module=>{sharedAvatar=module;syncAccountHeader();});
  function syncCreatorAvatar(){if(looxAccountModule){sharedAvatar?.syncAccountAvatar(looxAccountModule.state);sharedAvatar?.paintAccountAvatar();}}
  function syncAccountHeader(){
   const credit=account.querySelector('.lx-credit-chip');
