@@ -17,7 +17,7 @@ try{
   assert.ok(geometry.workspace.top>=geometry.header.bottom,'Settings must begin below the header at '+width);
   assert.ok(geometry.workspace.bottom<=geometry.height+1,'Settings must fit below the header at '+width);
   assert.ok(geometry.scrollHeight<=geometry.height+1,'Only Settings panels should scroll at '+width);
-  assert.ok(Math.abs(geometry.workspace.x+geometry.workspace.width/2-(geometry.width+geometry.leftInset)/2)<2,'Settings must be centered in the space beside the sidebar at '+width);
+  assert.ok(Math.abs(geometry.workspace.x+geometry.workspace.width/2-(geometry.width+geometry.leftInset)/2)<2,'Settings must be centered in the space beside the sidebar at '+width+' '+JSON.stringify(geometry));
 
   for(const id of ['general','personalization','profile','ai-preferences','notifications','data-controls','privacy','security','devices','connected','billing','storage','accessibility','help','about']){
    await page.goto(base+'settings.html#'+id);await page.locator('#s2-'+id).waitFor();
