@@ -10,7 +10,8 @@ Reviewed 647 HTML document routes (top-level pages and localized guides). The la
 - Removed duplicate cropper description tags and synchronized Open Graph titles, descriptions and canonical URLs.
 - Canonicalized the older company and AI media directory pages to About and All AI Tools; excluded those duplicate destinations and private support requests from indexing.
 - Updated the indexing policy to retain PDF, audio, conversion, developer and everyday category pages and the video editor guide when rebuilding the sitemap.
-- Added a repeatable SEO audit and a GitHub Actions check.
+- Fixed standalone guides’ instruction links so they stay on the current guide despite its shared asset base URL.
+- Added a repeatable SEO audit and a GitHub Actions check, including section-link validation and recognized application routes.
 
 ## Verification
 

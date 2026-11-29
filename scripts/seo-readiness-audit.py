@@ -8,12 +8,15 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = 'https://deadloxend-hash.github.io/looxtoolsfree/'
+# These fragments are application routes handled by loox-image-generator.js.
+ROUTED_FRAGMENTS = {'ai-text-to-image.html': {'generate', 'templates'}}
 
 class Document(HTMLParser):
     def __init__(self, source):
         super().__init__(convert_charrefs=True)
         self.meta = defaultdict(list)
         self.links = []
+        self.ids = set()
         self.canonicals = []
         self.title = ''
         self.heading = 0
@@ -25,6 +28,8 @@ class Document(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if attrs.get('id'):
+            self.ids.add(attrs['id'])
         if tag in ('script', 'style', 'svg'):
             self.ignore += 1
         if tag == 'title':
@@ -89,6 +94,9 @@ def audit():
             relative = unquote(urlsplit(url).path[len(urlsplit(BASE).path):]) or 'index.html'
             if relative.endswith('.html') and not (ROOT / relative).is_file():
                 errors.append(f'{name}: broken link to {relative}')
+            fragment = unquote(urlsplit(url).fragment)
+            if fragment and relative in pages and fragment not in pages[relative].ids and fragment not in ROUTED_FRAGMENTS.get(relative, set()):
+                errors.append(f'{name}: broken section link to {relative}#{fragment}')
     for kind, groups in [('title', titles), ('description', descriptions)]:
         for value, paths in groups.items():
             if len(paths) > 1:
