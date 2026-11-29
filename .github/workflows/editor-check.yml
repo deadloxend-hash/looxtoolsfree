@@ -1,9 +1,9 @@
 name: Editor JavaScript check
 on:
   push:
-    paths: ['loox-video-studio.js', 'loox-video-mobile.js', 'loox-video-mobile.css', 'video-editor.html', 'loox-video-core.js', 'tests/video-core.test.cjs', 'loox-crop-controls.js', '.github/workflows/editor-check.yml']
+    paths: ['loox-video-studio.js', 'loox-video-mobile.js', 'loox-video-mobile.css', 'video-editor.html', 'loox-video-core.js', 'tests/video-core.test.cjs', 'tests/video-crop.test.cjs', 'loox-crop-controls.js', '.github/workflows/editor-check.yml']
   pull_request:
-    paths: ['loox-video-studio.js', 'loox-video-mobile.js', 'loox-video-mobile.css', 'video-editor.html', 'loox-video-core.js', 'tests/video-core.test.cjs', 'loox-crop-controls.js', '.github/workflows/editor-check.yml']
+    paths: ['loox-video-studio.js', 'loox-video-mobile.js', 'loox-video-mobile.css', 'video-editor.html', 'loox-video-core.js', 'tests/video-core.test.cjs', 'tests/video-crop.test.cjs', 'loox-crop-controls.js', '.github/workflows/editor-check.yml']
 permissions:
   contents: read
 jobs:
@@ -15,4 +15,4 @@ jobs:
         with:
           node-version: 22
       - run: node --check loox-video-mobile.js && node --check loox-video-studio.js && node --check loox-video-core.js && node --check loox-crop-controls.js
-      - run: node --test tests/video-core.test.cjs
+      - run: node --test tests/video-core.test.cjs tests/video-crop.test.cjs

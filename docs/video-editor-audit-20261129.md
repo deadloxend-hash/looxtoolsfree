@@ -27,3 +27,13 @@ All 15 issue groups below have been fixed. This records the confirmed defects an
 - Browser checks used small-phone, phone and desktop layouts, real synthetic video, title-only export, cancellation and local project round trips.
 - No `loox-video` runtime errors were reported in the browser console during the checks.
 - Testing used a cloud Chrome browser; physical Android/iOS gesture and codec coverage is not claimed.
+
+## Crop interaction follow-up
+
+- Match the crop frame to the actual visible source region for Fit, Fill, zoom and pan, rather than the full letterboxed layer box.
+- Preserve rotation, mirroring and scale when drawing and hit-testing the crop overlay.
+- Keep a usable interior move target on small touch frames; handles resize, and interior drags preserve crop dimensions.
+- Keep locked-ratio resize anchors fixed at image boundaries.
+- Track one crop pointer, ignore unrelated fingers, and roll back interrupted drags.
+- Apply a full frame without an automatic 3% cut, and preserve the original through Cancel and Undo.
+- Added seven crop regression tests; 20 total editor tests pass. Browser testing confirmed resizing and moving a rotated real-video crop without changing its dimensions, followed by Apply, Undo and Cancel.

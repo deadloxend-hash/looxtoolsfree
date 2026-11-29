@@ -7,7 +7,7 @@ const canvas=$('preview'),ctx=canvas.getContext('2d',{alpha:false}),scrub=$('scr
 if(!ctx){$('status').textContent='Canvas rendering is unavailable in this browser.';return}
 const clips=[];let selected=null,playhead=0,playing=false,playStarted=0,exporting=false,recorder=null,exportStream=null,exportTimer=null,exportRenderTimer=null;
 let importing=false;
-let viewSeconds=30,nextId=1,aspect='16:9',bg='#000000',audioCtx=null,audioDest=null,audioNodes=new Map(),cropMode=false,cropDraft=null,cropRatio='free';
+let viewSeconds=30,nextId=1,aspect='16:9',bg='#000000',audioCtx=null,audioDest=null,audioNodes=new Map(),cropMode=false,cropDraft=null,cropBase=null,cropRatio='free';
 const history=[],future=[],urls=new Set(),maxHistory=30;
 const mediaLibrary=[],trackStates=new Map();
 let projectName='Untitled project',saveTimer=null,projectDB=null,markers=[],clipboard=null;
@@ -32,7 +32,7 @@ const total=()=>clips.reduce((m,c)=>Math.max(m,c.start+c.duration),0);
 const active=c=>playhead>=c.start&&(playhead<c.start+c.duration||(Math.abs(playhead-total())<.002&&Math.abs(c.start+c.duration-total())<.002));
 const snapshot=()=>({clips:clips.map(Core.clone),aspect,bg,selected,markers:[...markers],tracks:tracks.map(t=>({...t,state:{...trackState(t.id)}}))});
 const snap=()=>{history.push(snapshot());if(history.length>maxHistory)history.shift();future.length=0;scheduleSave()};
-function restore(state){pause();cropMode=false;cropDraft=null;clips.splice(0,clips.length,...state.clips.map(Core.clone));aspect=state.aspect;bg=state.bg;selected=state.selected;markers=[...state.markers];tracks.splice(0,tracks.length,...state.tracks.map(({state,...t})=>({...t})));trackStates.clear();state.tracks.forEach(t=>trackStates.set(t.id,{...t.state}));$('aspect').value=aspect;$('background').value=bg;if(!clips.some(c=>c.id===selected))selected=null;getRatio();syncMedia();refresh()}
+function restore(state){cancelCanvasGesture();pause();cropMode=false;cropDraft=null;cropBase=null;clips.splice(0,clips.length,...state.clips.map(Core.clone));aspect=state.aspect;bg=state.bg;selected=state.selected;markers=[...state.markers];tracks.splice(0,tracks.length,...state.tracks.map(({state,...t})=>({...t})));trackStates.clear();state.tracks.forEach(t=>trackStates.set(t.id,{...t.state}));$('aspect').value=aspect;$('background').value=bg;if(!clips.some(c=>c.id===selected))selected=null;getRatio();syncMedia();refresh()}
 function undo(){if(exporting||loadingProject||importing||!history.length)return;future.push(snapshot());restore(history.pop())}
 function redo(){if(exporting||loadingProject||importing||!future.length)return;history.push(snapshot());restore(future.pop())}
 $('undo').onclick=undo;$('redo').onclick=redo;
@@ -152,9 +152,9 @@ function field(label,key,value,type='number',min='',max='',step='0.01'){
  return '<label class="studio-field"><span>'+label+(type==='range'?'<output class="studio-live-value">'+esc(value)+(['opacity','volume'].includes(key)?'%':'')+'</output>':'')+'</span>'+input+'</label>'
 }
 const opts=(values,current)=>values.map(([v,label])=>'<option value="'+esc(v)+'" '+(String(v)===String(current)?'selected':'')+'>'+esc(label)+'</option>').join('');
-function cropClipBox(c){return {x:c.x-c.w/2,y:c.y-c.h/2,w:c.w,h:c.h}}
+function cropClipBox(c){c=cropBase?.id===c.id?cropBase:c;return {x:c.x-c.w/2,y:c.y-c.h/2,w:c.w,h:c.h}}
 function cropAbsolute(c){const b=cropClipBox(c);return {x:b.x+b.w*cropDraft.x,y:b.y+b.h*cropDraft.y,w:b.w*cropDraft.w,h:b.h*cropDraft.h}}
-function cropPixels(c){const m=c.media,src=c.cropSource||{x:0,y:0,w:1,h:1};return {w:Math.max(1,(c.kind==='image'?m?.naturalWidth:m?.videoWidth||960)*src.w),h:Math.max(1,(c.kind==='image'?m?.naturalHeight:m?.videoHeight||540)*src.h)}}
+function cropPixels(c){c=cropMode&&cropBase?.id===c.id?cropBase:c;const m=c.media,src=c.cropSource||{x:0,y:0,w:1,h:1};return {w:Math.max(1,(c.kind==='image'?m?.naturalWidth:m?.videoWidth||960)*src.w),h:Math.max(1,(c.kind==='image'?m?.naturalHeight:m?.videoHeight||540)*src.h)}}
 function cropAspectValue(){if(cropRatio==='free')return 0;const [a,b]=cropRatio.split(':').map(Number);return a/b}
 function fitVideoCropRatio(changed=''){
  const c=getSelected(),ratio=cropAspectValue();if(!c||!ratio||!cropDraft)return;
@@ -183,10 +183,11 @@ function enterCrop(){
  const c=getSelected();
  if(!c||!['video','image'].includes(c.kind)){status('Select a video or image clip before using Crop.');return}
  pause();seek(Math.min(c.start+c.duration-.04,Math.max(c.start+.04,playhead)));
- cropMode=true;cropRatio='free';cropDraft={x:.03,y:.03,w:.94,h:.94};
- showProperties();status('Crop mode: drag the white handles to resize, or type exact pixel dimensions.');
+ const sw=c.kind==='image'?c.media?.naturalWidth:c.media?.videoWidth,sh=c.kind==='image'?c.media?.naturalHeight:c.media?.videoHeight;if(!(sw>0&&sh>0))return status('Wait for the media preview to load before cropping.');
+ cancelCanvasGesture();cropBase=Core.visibleMediaFrame(c,sw,sh,canvas.width,canvas.height);cropMode=true;cropRatio='free';cropDraft={x:0,y:0,w:1,h:1};
+ showProperties();status('Drag a crop handle to resize, then drag inside the box to reposition.');
 }
-function exitCrop(){cropMode=false;cropDraft=null;canvas.style.cursor='default';showProperties();renderPreview()}
+function exitCrop(){cancelCanvasGesture();cropMode=false;cropDraft=null;cropBase=null;canvas.style.cursor='default';showProperties();renderPreview()}
 function showVideoCropInspector(c,el){
  const dims=cropPixels(c);const px={cropX:Math.round(cropDraft.x*dims.w),cropY:Math.round(cropDraft.y*dims.h),cropW:Math.round(cropDraft.w*dims.w),cropH:Math.round(cropDraft.h*dims.h)};
  el.innerHTML='<strong>Crop '+esc(c.name)+'</strong><p class="studio-crop-guide">Drag inside the crop to move it, or drag the corners and edges to resize. The preview shows the selected layer crop.</p>'+
@@ -197,8 +198,8 @@ function showVideoCropInspector(c,el){
  ['cropX','cropY','cropW','cropH'].forEach(key=>{
   const input=el.querySelector('[data-prop='+key+']');
   input.oninput=()=>{
-   const value=Number(input.value),prop=key.slice(-1).toLowerCase();
-   if(!Number.isFinite(value))return;
+   const value=Core.inputNumber(input.value),prop=key.slice(-1).toLowerCase();
+   if(value===null)return;
    const unit=(prop==='x'||prop==='w'?dims.w:dims.h);
    cropDraft[prop]=clamp(value/unit,prop==='w'||prop==='h'?.01:0,1);
    cropDraft.w=clamp(cropDraft.w,.01,1-cropDraft.x);cropDraft.h=clamp(cropDraft.h,.01,1-cropDraft.y);
@@ -209,25 +210,17 @@ function showVideoCropInspector(c,el){
  });
  el.querySelector('#applyVideoCrop').onclick=applyVideoCrop;
  el.querySelector('#cancelVideoCrop').onclick=exitCrop;
- el.querySelector('#resetVideoCrop').onclick=()=>{cropDraft={x:.03,y:.03,w:.94,h:.94};fitVideoCropRatio();syncVideoCropFields()};
+ el.querySelector('#resetVideoCrop').onclick=()=>{cropDraft={x:0,y:0,w:1,h:1};fitVideoCropRatio();syncVideoCropFields()};
  window.LOOXCrop.attachInsets(el,dims.w,dims.h,()=>cropDraft,r=>{cropDraft=r;syncVideoCropFields()});
  syncVideoCropFields();
 }
 function applyVideoCrop(){
- const c=getSelected();if(!c||!cropDraft)return;
- snap();
- const old={x:c.x,y:c.y,w:c.w,h:c.h};
- const dx=old.w*canvas.width*(cropDraft.x+cropDraft.w/2-.5)*c.scale,dy=old.h*canvas.height*(cropDraft.y+cropDraft.h/2-.5)*c.scale,a=c.angle*Math.PI/180;
- c.x=old.x+(dx*Math.cos(a)-dy*Math.sin(a))/canvas.width;
- c.y=old.y+(dx*Math.sin(a)+dy*Math.cos(a))/canvas.height;
- c.w=old.w*cropDraft.w;c.h=old.h*cropDraft.h;
- const oldSource=c.cropSource||{x:0,y:0,w:1,h:1};
- c.cropSource={x:oldSource.x+oldSource.w*cropDraft.x,y:oldSource.y+oldSource.h*cropDraft.y,
- w:oldSource.w*cropDraft.w,h:oldSource.h*cropDraft.h};
- c.fit='cover';c.zoom=1;c.panX=0;c.panY=0;
- cropMode=false;cropDraft=null;showProperties();renderPreview();
- status('Crop applied. The selected video/image is now trimmed visually; Undo restores the original.');
+ const c=getSelected();if(!c||!cropDraft||!editable())return;
+ const result=Core.applyFrameCrop(cropBase||c,cropDraft,canvas.width,canvas.height);snap();cancelCanvasGesture();Object.assign(c,result);
+ cropMode=false;cropDraft=null;cropBase=null;showProperties();refresh(false);
+ status('Crop applied. Undo restores the original framing.');
 }
+
 function showProperties(){
  const el=$('properties'),c=getSelected();
  if(cropMode&&c&&cropDraft){showVideoCropInspector(c,el);return}
@@ -441,9 +434,9 @@ function renderPreview(){
  })
  if(!exporting&&$('safeZones').checked){ctx.save();ctx.strokeStyle='#e2eaff88';ctx.setLineDash([8,6]);ctx.lineWidth=Math.max(1,w/600);ctx.strokeRect(w*.15,h*.10,w*.70,h*.74);ctx.restore()}
  if(!exporting&&cropMode&&cropDraft){
-  const chosen=getSelected();
+  const chosen=cropBase||getSelected();
   if(chosen&&(chosen.kind==='video'||chosen.kind==='image')){
-   ctx.save();ctx.translate(chosen.x*w,chosen.y*h);ctx.rotate(chosen.angle*Math.PI/180);ctx.scale(chosen.scale,chosen.scale);ctx.translate(-chosen.x*w,-chosen.y*h);window.LOOXCrop.draw(ctx,w,h,cropAbsolute(chosen),{bounds:cropClipBox(chosen)});ctx.restore();
+   ctx.save();ctx.translate(chosen.x*w,chosen.y*h);ctx.rotate(chosen.angle*Math.PI/180);ctx.scale(chosen.scale*(chosen.flipX||1),chosen.scale*(chosen.flipY||1));ctx.translate(-chosen.x*w,-chosen.y*h);window.LOOXCrop.draw(ctx,w,h,cropAbsolute(chosen),{bounds:cropClipBox(chosen),preserveTransform:true});ctx.restore();
   }
  }
 }
@@ -460,17 +453,18 @@ let drag=null,syncPending=false;
 function scheduleMediaSync(){if(syncPending)return;syncPending=true;requestAnimationFrame(()=>{syncPending=false;syncMedia();renderPreview()})}
 function pointOnCanvas(e){const r=canvas.getBoundingClientRect(),scale=Math.min(r.width/canvas.width,r.height/canvas.height),width=canvas.width*scale,height=canvas.height*scale,left=r.left+(r.width-width)/2,top=r.top+(r.height-height)/2;return {x:(e.clientX-left)/width,y:(e.clientY-top)/height,rect:{left,top,width,height}}}
 function cropPointer(e,c){
- const p=pointOnCanvas(e),v=Core.layerLocal(c,p.x*canvas.width,p.y*canvas.height,canvas.width,canvas.height);
- return {x:v.x/(c.w*canvas.width)+.5,y:v.y/(c.h*canvas.height)+.5,width:p.rect.width*c.w*c.scale,height:p.rect.height*c.h*c.scale}
+ c=cropBase||c;const p=pointOnCanvas(e),v=Core.layerLocal(c,p.x*canvas.width,p.y*canvas.height,canvas.width,canvas.height);
+ return {x:v.x/(c.w*canvas.width*(c.flipX||1))+.5,y:v.y/(c.h*canvas.height*(c.flipY||1))+.5,width:p.rect.width*c.w*c.scale,height:p.rect.height*c.h*c.scale}
 }
 function cropCursor(mode){return ({nw:'nwse-resize',se:'nwse-resize',ne:'nesw-resize',sw:'nesw-resize',n:'ns-resize',s:'ns-resize',e:'ew-resize',w:'ew-resize',move:'move'})[mode]||'crosshair'}
 const canvasPointers=new Map();
+function cancelCanvasGesture(){const ids=[...canvasPointers.keys()];if(drag?.pointerId!==undefined)ids.push(drag.pointerId);drag=null;canvasPointers.clear();for(const id of ids)try{if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)}catch{}}
 function beginPinch(c){const [a,b]=[...canvasPointers.values()],dx=(b.x-a.x)*canvas.width,dy=(b.y-a.y)*canvas.height;drag={type:'pinch',id:c.id,distance:Math.max(1,Math.hypot(dx,dy)),angle:Math.atan2(dy,dx),scale:c.scale,rotation:c.angle,mx:(a.x+b.x)/2,my:(a.y+b.y)/2,x:c.x,y:c.y}}
 canvas.addEventListener('pointerdown',e=>{
  if(exporting||e.button!==0)return;
  if(cropMode&&cropDraft){
-  const c=getSelected();if(!c||!editable())return;const p=cropPointer(e,c),handle=window.LOOXCrop.hit(cropDraft,p.x,p.y,p.width,p.height);if(!handle)return;
-  e.preventDefault();drag={type:'crop',handle,rect:{...cropDraft},from:{x:p.x,y:p.y}};canvas.setPointerCapture(e.pointerId);return
+  if(drag?.type==='crop')return;const c=getSelected();if(!c||!editable())return;const p=cropPointer(e,c),handle=window.LOOXCrop.hit(cropDraft,p.x,p.y,p.width,p.height,{radius:e.pointerType==='touch'?18:12});if(!handle)return;
+  e.preventDefault();drag={type:'crop',pointerId:e.pointerId,handle,rect:{...cropDraft},from:{x:p.x,y:p.y}};canvas.setPointerCapture(e.pointerId);return
  }
  const p=pointOnCanvas(e);if(p.x<0||p.x>1||p.y<0||p.y>1)return;
  let c=getSelected(),handle=false;
@@ -486,7 +480,7 @@ canvas.addEventListener('pointerdown',e=>{
  status('Drag to move · pinch to resize and rotate.');renderPreview()
 });
 canvas.addEventListener('pointermove',e=>{
- if(cropMode&&cropDraft){const c=getSelected();if(!c)return;const p=cropPointer(e,c);if(!drag){canvas.style.cursor=cropCursor(window.LOOXCrop.hit(cropDraft,p.x,p.y,p.width,p.height));return}if(drag.type==='crop'){cropDraft=window.LOOXCrop.drag(drag.rect,drag.handle,drag.from,{x:p.x,y:p.y},p.width,p.height,cropAspectValue());syncVideoCropFields();return}}
+ if(cropMode&&cropDraft){const c=getSelected();if(!c)return;const p=cropPointer(e,c);if(!drag){canvas.style.cursor=cropCursor(window.LOOXCrop.hit(cropDraft,p.x,p.y,p.width,p.height));return}if(drag.type==='crop'){if(e.pointerId!==drag.pointerId)return;cropDraft=window.LOOXCrop.drag(drag.rect,drag.handle,drag.from,{x:p.x,y:p.y},p.width,p.height,cropAspectValue(),{minPixels:e.pointerType==='touch'?40:20});syncVideoCropFields();return}}
  if(!drag||!canvasPointers.has(e.pointerId))return;
  const p=pointOnCanvas(e);canvasPointers.set(e.pointerId,{x:p.x,y:p.y});const c=clips.find(c=>c.id===drag.id);if(!c)return;
  if(drag.type==='pinch'&&canvasPointers.size>=2){const [a,b]=[...canvasPointers.values()],dx=(b.x-a.x)*canvas.width,dy=(b.y-a.y)*canvas.height;c.scale=clamp(drag.scale*Math.hypot(dx,dy)/drag.distance,.05,4);c.angle=drag.rotation+Math.atan2(Math.sin(Math.atan2(dy,dx)-drag.angle),Math.cos(Math.atan2(dy,dx)-drag.angle))*180/Math.PI;c.x=clamp(drag.x+(a.x+b.x)/2-drag.mx,-.5,1.5);c.y=clamp(drag.y+(a.y+b.y)/2-drag.my,-.5,1.5)}
@@ -494,8 +488,8 @@ canvas.addEventListener('pointermove',e=>{
  else if(drag.type==='move'){c.x=clamp(drag.origX+p.x-drag.x,-.5,1.5);c.y=clamp(drag.origY+p.y-drag.y,-.5,1.5);if(Math.abs(c.x-.5)*p.rect.width<5)c.x=.5;if(Math.abs(c.y-.5)*p.rect.height<5)c.y=.5}
  scheduleMediaSync();scheduleSave()
 });
-function endCanvasMove(e){canvasPointers.delete(e.pointerId);if(!drag)return;if(drag.type==='crop'){drag=null;return}const c=getSelected();if(c&&canvasPointers.size===1){const p=[...canvasPointers.values()][0];drag={type:'move',id:c.id,x:p.x,y:p.y,origX:c.x,origY:c.y};return}drag=null;showProperties();renderTimeline();renderPreview()}
-canvas.addEventListener('pointerup',endCanvasMove);canvas.addEventListener('pointercancel',endCanvasMove);
+function endCanvasMove(e){canvasPointers.delete(e.pointerId);if(!drag)return;if(drag.type==='crop'){if(e.pointerId!==drag.pointerId)return;const canceled=e.type==='pointercancel'||e.type==='lostpointercapture';if(canceled)cropDraft={...drag.rect};drag=null;syncVideoCropFields();return}const c=getSelected();if(c&&canvasPointers.size===1){const p=[...canvasPointers.values()][0];drag={type:'move',id:c.id,x:p.x,y:p.y,origX:c.x,origY:c.y};return}drag=null;showProperties();renderTimeline();renderPreview()}
+canvas.addEventListener('pointerup',endCanvasMove);canvas.addEventListener('pointercancel',endCanvasMove);canvas.addEventListener('lostpointercapture',e=>{if(drag?.type==='crop')endCanvasMove(e)});
 function sizePreview(){const box=$('previewShell').getBoundingClientRect();if(!box.width||!box.height)return;const k=Math.min(box.width/canvas.width,box.height/canvas.height);canvas.style.setProperty('width',canvas.width*k+'px','important');canvas.style.setProperty('height',canvas.height*k+'px','important')}
 new ResizeObserver(sizePreview).observe($('previewShell'));
 function getRatio(){if(exporting)return;aspect=$('aspect').value;$('previewAspect').value=aspect;$('previewAspect').dispatchEvent(new Event('loox-select-sync'));$('aspect').dispatchEvent(new Event('loox-select-sync'));const [w,h]=dimension(aspect,Number($('previewQuality').value));canvas.width=w;canvas.height=h;sizePreview();$('canvasInfo').textContent=w+' × '+h;updateExportInfo();renderPreview()}
@@ -650,7 +644,7 @@ async function openProject(record){
  clips.forEach(c=>c.media?.pause?.());audioNodes.forEach(releaseAudioNode);audioNodes.clear();
  assetPreviews.clear();pixelSurfaces.clear();mediaLibrary.splice(0,mediaLibrary.length,...assets);assets.forEach(queueAssetPreview);clips.splice(0,clips.length,...data.clips.map(raw=>{const a=assets.find(a=>a.assetId===raw.assetId);const c={...baseProps(raw.kind,raw.name),...raw};if(a){c.file=a.file;c.url=a.url;c.media=createMedia(raw.kind,a.url);if(raw.kind!=='image')c.media.addEventListener('seeked',()=>{if(!playing)renderPreview()})}return c}));
  trackStates.clear();const savedTracks=Array.isArray(record.data.tracks)?record.data.tracks.filter(t=>Number.isInteger(t.id)&&t.id>=0&&t.id<=10000&&['video','audio'].includes(t.kind)).slice(0,100):[];tracks.splice(0,tracks.length,...(savedTracks.length?savedTracks.map(t=>({id:t.id,name:String(t.name).slice(0,60),kind:t.kind})):[{id:0,name:'Video 1',kind:'video'},{id:4,name:'Video 2',kind:'video'},{id:7,name:'Titles',kind:'video'},{id:2,name:'Audio 1',kind:'audio'},{id:3,name:'Audio 2',kind:'audio'}]));savedTracks.forEach(t=>trackStates.set(t.id,{locked:!!t.state?.locked,hidden:!!t.state?.hidden,solo:!!t.state?.solo}));
- nextId=Math.max(0,...clips.map(c=>c.id),...assets.map(a=>a.assetId))+1;projectId=record.id||crypto.randomUUID();projectName=data.name;aspect=data.aspect;bg=data.bg;markers=data.markers;$('projectName').value=projectName;$('fps').value=data.fps;$('aspect').value=aspect;$('background').value=bg;selected=null;clipboard=null;cropMode=false;cropDraft=null;history.length=0;future.length=0;getRatio();seek(0);refresh();
+ nextId=Math.max(0,...clips.map(c=>c.id),...assets.map(a=>a.assetId))+1;projectId=record.id||crypto.randomUUID();projectName=data.name;aspect=data.aspect;bg=data.bg;markers=data.markers;$('projectName').value=projectName;$('fps').value=data.fps;$('aspect').value=aspect;$('background').value=bg;selected=null;clipboard=null;cropMode=false;cropDraft=null;cropBase=null;history.length=0;future.length=0;getRatio();seek(0);refresh();
  const retained=new Set(assets.map(a=>a.url));for(const url of urls)if(!retained.has(url)){URL.revokeObjectURL(url);urls.delete(url)}
  pendingRelink=pendingRelink.filter(a=>!assets.some(asset=>asset.assetId===a.id));
  const missing=clips.filter(c=>c.kind!=='text'&&!c.media).length;status(missing?missing+' clip(s) need source files. Use Relink media to select the original files.':'Project restored with local media.');$('saveState').textContent=missing?'Relink source media':'Saved on this device';projectDirty=false;
