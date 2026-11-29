@@ -1,9 +1,9 @@
 name: Editor JavaScript check
 on:
   push:
-    paths: ['loox-video-studio.js', 'loox-video-mobile.js', 'loox-video-mobile.css', 'video-editor.html', 'loox-video-core.js', 'tests/video-core.test.cjs', 'tests/video-crop.test.cjs', 'loox-crop-controls.js', '.github/workflows/editor-check.yml']
+    paths: ['loox-video-studio.js', 'loox-video-mobile.js', 'loox-video-mobile.css', 'video-editor.html', 'loox-video-core.js', 'tests/video-core.test.cjs', 'tests/video-crop.test.cjs', 'loox-crop-controls.js', 'loox-photo-editor.js', 'loox-photo-core.js', 'loox-photo-editor.css', 'photo-editor.html', 'tests/photo-studio-core.test.cjs', 'tests/photo-studio-browser.js', '.github/workflows/editor-check.yml']
   pull_request:
-    paths: ['loox-video-studio.js', 'loox-video-mobile.js', 'loox-video-mobile.css', 'video-editor.html', 'loox-video-core.js', 'tests/video-core.test.cjs', 'tests/video-crop.test.cjs', 'loox-crop-controls.js', '.github/workflows/editor-check.yml']
+    paths: ['loox-video-studio.js', 'loox-video-mobile.js', 'loox-video-mobile.css', 'video-editor.html', 'loox-video-core.js', 'tests/video-core.test.cjs', 'tests/video-crop.test.cjs', 'loox-crop-controls.js', 'loox-photo-editor.js', 'loox-photo-core.js', 'loox-photo-editor.css', 'photo-editor.html', 'tests/photo-studio-core.test.cjs', 'tests/photo-studio-browser.js', '.github/workflows/editor-check.yml']
 permissions:
   contents: read
 jobs:
@@ -14,5 +14,5 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
-      - run: node --check loox-video-mobile.js && node --check loox-video-studio.js && node --check loox-video-core.js && node --check loox-crop-controls.js
-      - run: node --test tests/video-core.test.cjs tests/video-crop.test.cjs
+      - run: node --check loox-photo-editor.js && node --check loox-photo-core.js && node --check loox-video-mobile.js && node --check loox-video-studio.js && node --check loox-video-core.js && node --check loox-crop-controls.js
+      - run: node --test tests/video-core.test.cjs tests/video-crop.test.cjs tests/photo-studio-core.test.cjs

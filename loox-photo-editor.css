@@ -168,3 +168,10 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;touch-action:man
 }
 @media(max-width:767px) and (max-height:620px){.photo-studio .empty-features,.photo-studio .empty-eyebrow{display:none}.photo-studio .empty-symbol{height:43px;width:43px;border-radius:12px}.photo-studio .empty-symbol svg{height:32px;width:32px}.photo-studio .empty h1{font-size:25px}.photo-studio .empty p{font-size:11px}.photo-studio .empty .big{min-height:38px;padding:8px 18px}.photo-studio .empty small:not(.empty-eyebrow){font-size:9px}.photo-studio .inspector.open{height:36dvh;max-height:36dvh}}
 @media(max-width:767px) and (max-height:520px) and (orientation:landscape){.photo-studio .inspector.open{height:100%;max-height:none}.photo-studio .filter-sheet{flex-basis:146px}.photo-studio .filter-choice img{height:35px;width:35px}.photo-studio .filter-choice{min-width:53px;width:53px;font-size:8px}.photo-studio .filter-sheet-head{height:26px}.photo-studio .filter-sheet-head button{height:25px}.photo-studio .filter-category{padding:4px 8px}.photo-studio .filter-intensity{min-height:24px}.photo-studio .mobile-bar{height:50px;padding-block:2px}}
+/* Keep crop actions clear of the photo and its drag handles. */
+.photo-crop-actions{display:flex;align-items:center;gap:7px;flex:none;margin-left:auto}
+.photo-crop-actions .crop-float-btn{position:static;width:36px;height:36px;flex:none}
+.photo-studio:has(#cropOverlay:not([hidden])) .stage-head .privacy{display:none}
+.photo-studio:has(#cropOverlay:not([hidden])) #dropzone{touch-action:none}
+.crop-box:focus-visible{outline:2px solid #9bd0ff;outline-offset:3px}
+@media(max-width:767px){.photo-studio:has(#cropOverlay:not([hidden])) .stage-head b{max-width:calc(100vw - 124px)}}

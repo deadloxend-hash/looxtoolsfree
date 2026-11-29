@@ -32,6 +32,31 @@ document.querySelector('#run').onclick=async()=>{
  try{
   await init();
   await check('Import at original resolution',async()=>{await loadFixture();assert(id('canvas').width===240&&pixels()[3]===0,'Resolution/transparency changed');return '240 × 160 PNG, transparency retained'});
+  await check('Photo crop starts at full size and keeps actions outside the picture',async()=>{
+   id('panView').click();doc.querySelector('.rail [data-tab="crop"]').click();await idle();
+   const image=id('canvas').getBoundingClientRect(),box=id('cropBox').getBoundingClientRect();
+   assert(id('panView').getAttribute('aria-pressed')==='false','Pan mode stole crop gestures');
+   assert(Math.abs(box.width-image.width)<2&&Math.abs(box.height-image.height)<2,'Crop automatically removed photo edges');
+   for(const name of ['cropApplyFloating','cropCancelFloating'])assert(id(name).closest('.stage-head'),'Crop action covers image handles');
+   const before=pixels().slice();id('cropApplyFloating').click();await idle();assert(equalPixels(before,pixels()),'Applying full crop changed image pixels');id('undo').click();await idle();
+  });
+  await check('Crop numeric fields preserve ratio and ignore empty edits',async()=>{
+   doc.querySelector('.rail [data-tab="crop"]').click();await idle();await clickText('1:1');
+   let width=doc.querySelector('[data-crop-field="w"]');width.value='80';width.dispatchEvent(new win.Event('change'));await idle();
+   assert(doc.querySelector('[data-crop-field="h"]').value==='80','Numeric width lost crop ratio');
+   width=doc.querySelector('[data-crop-field="w"]');width.value='';width.dispatchEvent(new win.Event('change'));await idle();assert(doc.querySelector('[data-crop-field="w"]').value==='80','Empty edit changed crop width');id('cropCancelFloating').click();await idle();
+  });
+  await check('Crop movement ignores extra fingers and restores interrupted drags',async()=>{
+   doc.querySelector('.rail [data-tab="crop"]').click();await idle();await clickText('1:1');
+   const width=doc.querySelector('[data-crop-field="w"]');width.value='80';width.dispatchEvent(new win.Event('change'));await idle();
+   const box=id('cropBox'),r=box.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,before=pixels().slice();
+   const event=(type,pointerId,px,py)=>box.dispatchEvent(new win.PointerEvent(type,{bubbles:true,pointerId,pointerType:'touch',clientX:px,clientY:py,buttons:type==='pointerup'?0:1}));
+   event('pointerdown',71,x,y);event('pointermove',71,x+12,y+10);await idle();const moved=box.getBoundingClientRect();assert(moved.x>r.x&&moved.y>r.y,'Crop did not move');
+   event('pointerdown',72,x,y);event('pointermove',72,x+100,y+80);event('pointerup',72,x+100,y+80);await idle();assert(Math.abs(box.getBoundingClientRect().x-moved.x)<1,'Second finger moved crop');
+   event('pointercancel',71,x+12,y+10);await idle();assert(Math.abs(box.getBoundingClientRect().x-r.x)<1,'Canceled drag did not roll back');
+   event('pointerdown',73,x,y);event('pointermove',73,x+10,y+10);await idle();event('lostpointercapture',73,x+10,y+10);await idle();assert(Math.abs(box.getBoundingClientRect().x-r.x)<1,'Lost capture did not roll back');
+   assert(equalPixels(before,pixels()),'Dragging processed photo pixels');id('cropCancelFloating').click();await idle();
+  });
   await check('Photo drag cancellation and proportional corner resize',async()=>{
    await tool('tools');const canvas=id('canvas'),r=canvas.getBoundingClientRect(),x=r.left+r.width*.4,y=r.top+r.height*.4;
    const event=(type,target,px,py)=>target.dispatchEvent(new win.PointerEvent(type,{bubbles:true,pointerId:31,pointerType:'mouse',clientX:px,clientY:py,buttons:type==='pointerup'?0:1}));

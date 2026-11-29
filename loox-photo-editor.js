@@ -18,13 +18,12 @@ const hasRoom=k=>layerCount(k)<MAX_LAYERS;
 function requireRoom(k){if(hasRoom(k))return true;setStatus('Limit reached: 10 '+k+' overlays maximum. Remove one to add more.');return false}
 const countInfo=k=>k+' '+layerCount(k)+'/10';
 function cropBounds(){
- if(cropTarget==='photo'&&photoBounds){
-  const x=Math.max(0,photoBounds.x),y=Math.max(0,photoBounds.y);
-  return {x,y,w:Math.max(1,Math.min(base.width,photoBounds.x+photoBounds.w)-x),h:Math.max(1,Math.min(base.height,photoBounds.y+photoBounds.h)-y)};
- }
- if(cropTarget==='overlay'){const o=overlays[cropIndex];if(o?.image){const r=visualLayerBounds(o),x=Math.max(0,r.x),y=Math.max(0,r.y);return {x,y,w:Math.max(1,Math.min(base.width,r.x+r.w)-x),h:Math.max(1,Math.min(base.height,r.y+r.h)-y)}}}
- return {x:0,y:0,w:base.width,h:base.height}
+ if(!base)return null;
+ if(cropTarget==='photo'&&photoBounds)return core.intersectCropBounds(photoBounds,base.width,base.height);
+ if(cropTarget==='overlay'){const o=overlays[cropIndex];if(o?.image)return core.intersectCropBounds(visualLayerBounds(o),base.width,base.height)}
+ return {x:0,y:0,w:base.width,h:base.height};
 }
+
 function visualLayerBounds(o){
  const r=layerRect(o),a=(o.rotation||0)*Math.PI/180,w=Math.abs(r.w*Math.cos(a))+Math.abs(r.h*Math.sin(a)),h=Math.abs(r.w*Math.sin(a))+Math.abs(r.h*Math.cos(a));
  return {x:r.x+r.w/2-w/2,y:r.y+r.h/2-h/2,w,h};
@@ -61,7 +60,7 @@ function saveHistory(){
 function historyBytes(){const seen=new Set();let bytes=0;const count=c=>{if(c&&typeof c.getContext==='function'&&!seen.has(c)){seen.add(c);bytes+=c.width*c.height*4}};for(const state of [...history,...future]){count(state.base);count(state.mask);count(state.photoTransformSource);count(state.photoTransformMask);count(state.resizeAnchor?.base);count(state.resizeAnchor?.mask);for(const o of state.overlays){count(o.image);count(o.blurMask)}}return bytes}
 function markDirty(){dirty=true;documentVersion++;scheduleAutosave()}
 
-function restore(s){canvasBackground=s.canvasBackground?{...s.canvasBackground}:null;resizeBackground=s.resizeBackground||canvasBackground?.color||'#ffffff';base=s.base;mask=clone(s.mask);filterAmount=s.filterAmount??1;values={...s.values};preset=s.preset;frame={...(s.frame||{style:'none',color:'#ffffff',width:20})};overlays=(s.overlays||[]).map(cloneOverlay);selectedOverlay=Math.min(s.selectedOverlay??-1,overlays.length-1);selectedTextIndex=-1;resizeAnchor=s.resizeAnchor||null;resizePlacement=s.resizePlacement?{...s.resizePlacement}:null;resizeLast=s.resizeLast||null;photoBounds=s.photoBounds?{...s.photoBounds}:null;photoTransformSource=s.photoTransformSource||null;photoTransformMask=s.photoTransformMask||null;photoTransformSourceRect=s.photoTransformSourceRect?{...s.photoTransformSourceRect}:null;selectedPhoto=null;photoResizeDrag=null;crop=null;cropTarget='canvas';cropIndex=-1;markDirty();syncCanvas();render();showPanel();updateHistory()}
+function restore(s){finishCropDrag(null,true);canvasBackground=s.canvasBackground?{...s.canvasBackground}:null;resizeBackground=s.resizeBackground||canvasBackground?.color||'#ffffff';base=s.base;mask=clone(s.mask);filterAmount=s.filterAmount??1;values={...s.values};preset=s.preset;frame={...(s.frame||{style:'none',color:'#ffffff',width:20})};overlays=(s.overlays||[]).map(cloneOverlay);selectedOverlay=Math.min(s.selectedOverlay??-1,overlays.length-1);selectedTextIndex=-1;resizeAnchor=s.resizeAnchor||null;resizePlacement=s.resizePlacement?{...s.resizePlacement}:null;resizeLast=s.resizeLast||null;photoBounds=s.photoBounds?{...s.photoBounds}:null;photoTransformSource=s.photoTransformSource||null;photoTransformMask=s.photoTransformMask||null;photoTransformSourceRect=s.photoTransformSourceRect?{...s.photoTransformSourceRect}:null;selectedPhoto=null;photoResizeDrag=null;crop=null;cropTarget='canvas';cropIndex=-1;markDirty();syncCanvas();render();showPanel();updateHistory()}
 function updateHistory(){$('undo').disabled=!history.length;$('redo').disabled=!future.length}
 function undo(){if(filterSession)finishFilters(false);if(!history.length||!base)return;closeInlineTextEditor();future.push(snapshot());restore(history.pop())}
 function redo(){if(filterSession)finishFilters(false);if(!future.length||!base)return;closeInlineTextEditor();history.push(snapshot());restore(future.pop())}
@@ -343,22 +342,11 @@ function render(){if(!base)return;if(dirty){$('saveState').textContent=autosaveE
 function syncCanvas(){sliderPreviewActive=false;quickPreviewBase=null;quickPreviewPixels=null;quickPreviewTone=null;hideGesturePreview();lastRenderedComposite=null;canvas.width=base.width;canvas.height=base.height;$('dimensions').textContent=base.width+' × '+base.height;$('empty').hidden=true;$('empty').style.display='none';canvas.style.display='block';layoutCanvas()}
 function layoutCanvas(){if(!base)return;const vp=$('dropzone'),maxW=Math.max(1,vp.clientWidth-36),maxH=Math.max(1,vp.clientHeight-36);fitScale=Math.min(maxW/base.width,maxH/base.height);const s=fitScale*zoom;canvas.style.width=Math.max(1,Math.round(base.width*s))+'px';canvas.style.height=Math.max(1,Math.round(base.height*s))+'px';$('zoomLabel').textContent=Math.round(s*100)+'%';positionCanvasBackdrop();positionCrop();positionPhotoSelection(photoGesture?.last||photoResizeDrag?.next||undefined);positionTextSelection(activeTextGesture?.next&&textLayerBounds({...overlays[activeTextGesture.index],...activeTextGesture.next}));positionInlineTextEditor();positionGrid()}
 const floatingCropCancel=$('cropCancelFloating'),floatingCropApply=$('cropApplyFloating');
-function positionCropActions(){
- const visible=!!(crop&&base);
- floatingCropCancel.hidden=!visible;floatingCropApply.hidden=!visible;
- if(!visible)return;
- const b=canvas.getBoundingClientRect(),v=$('dropzone').getBoundingClientRect();
- const left=b.left-v.left+$('dropzone').scrollLeft;
- const top=b.top-v.top+$('dropzone').scrollTop;
- const size=35,offset=6;
- const y=clamp(top+b.height*.5-size/2,4,Math.max(4,$('dropzone').clientHeight-size-4));
- const lx=clamp(left-size-offset,4,Math.max(4,$('dropzone').clientWidth-size-4));
- const rx=clamp(left+b.width+offset,4,Math.max(4,$('dropzone').clientWidth-size-4));
- Object.assign(floatingCropCancel.style,{left:lx+'px',top:y+'px'});
- Object.assign(floatingCropApply.style,{left:rx+'px',top:y+'px'});
-}
+const photoCropActions=document.createElement('div');photoCropActions.className='photo-crop-actions';photoCropActions.setAttribute('aria-label','Crop actions');document.querySelector('.stage-head').append(photoCropActions);photoCropActions.append(floatingCropCancel,floatingCropApply);
+function positionCropActions(){const visible=!!(crop&&base);floatingCropCancel.hidden=!visible;floatingCropApply.hidden=!visible;photoCropActions.hidden=!visible}
+
 function cancelCrop(){
- if(!crop)return;
+ if(!crop)return;finishCropDrag(null,true);
  crop=null;cropTarget='canvas';cropIndex=-1;
  positionCrop();showPanel();setStatus('Crop cancelled');
 }
@@ -825,7 +813,7 @@ function showCropControls(){
  const ratios=['free','1:1','4:5','16:9','9:16','4:3','3:2','2:1','3:1'];
  const buttons=actions(ratios.map(r=>[r==='free'?'Freeform':r,()=>setCropRatio(r)]));
  [...buttons.children].forEach((button,i)=>button.classList.toggle('selected',ratios[i]===cropRatio));
- const custom=document.createElement('div');custom.className='dimension-row';const a=document.createElement('input'),b=document.createElement('input');for(const [el,label]of [[a,'Custom ratio width'],[b,'Custom ratio height']]){el.type='number';el.min='1';el.max='1000';el.value='1';el.setAttribute('aria-label',label)}custom.append(a,b,button('Apply custom ratio',()=>{const x=Number(a.value),y=Number(b.value);if(x>0&&y>0&&Number.isFinite(x/y))setCropRatio(x+':'+y);else setStatus('Enter positive numbers for the aspect ratio')}));panel.append(custom);
+ const custom=document.createElement('div');custom.className='dimension-row';const a=document.createElement('input'),b=document.createElement('input');for(const [el,label]of [[a,'Custom ratio width'],[b,'Custom ratio height']]){el.type='number';el.min='1';el.max='1000';el.value='1';el.setAttribute('aria-label',label)}custom.append(a,b,button('Apply custom ratio',()=>{const x=Number(a.value),y=Number(b.value);if(x>0&&y>0&&Number.isFinite(x/y))setCropRatio(x+':'+y);else setStatus('Enter positive numbers for the aspect ratio')}));panel.append(custom);if(cropRatio!=='free'){const parts=cropRatio.split(':');a.value=parts[0];b.value=parts[1]}
  hint('Drag inside the crop to move it, or drag an edge or corner to resize it.');
  cropFields();
  actions([['Apply crop',applyCrop],['Cancel',cancelCrop]]);
@@ -1210,22 +1198,11 @@ function layerManager(){
 function moveLayer(dir){const i=selectedOverlay,j=i+dir;if(i<0||j<0||j>=overlays.length)return;saveHistory();[overlays[i],overlays[j]]=[overlays[j],overlays[i]];syncLayerSelection(j)}
 function cropFields(){
  const b=cropBounds(),fields=document.createElement('div');fields.className='crop-fields';
- const specs=[
-  ['X',()=>crop.x,v=>crop.x=clamp(v,b.x,b.x+b.w-crop.w)],
-  ['Y',()=>crop.y,v=>crop.y=clamp(v,b.y,b.y+b.h-crop.h)],
-  ['Width',()=>crop.w,v=>crop.w=clamp(v,1,b.x+b.w-crop.x)],
-  ['Height',()=>crop.h,v=>crop.h=clamp(v,1,b.y+b.h-crop.y)],
-  ['Right inset',()=>b.x+b.w-crop.x-crop.w,v=>crop.x=clamp(b.x+b.w-crop.w-v,b.x,b.x+b.w-crop.w)],
-  ['Bottom inset',()=>b.y+b.h-crop.y-crop.h,v=>crop.y=clamp(b.y+b.h-crop.h-v,b.y,b.y+b.h-crop.h)]
- ];
- for(const [name,get,set]of specs){
-  const label=document.createElement('label');label.textContent=name+' (px)';
-  const input=document.createElement('input');input.type='number';input.min='0';input.value=Math.round(get());
-  input.onchange=()=>{set(Number(input.value)||0);positionCrop();showPanel()};
-  label.append(input);fields.append(label)
- }
- panel.append(fields)
+ const specs=[['X','x',()=>crop.x],['Y','y',()=>crop.y],['Width','w',()=>crop.w],['Height','h',()=>crop.h],['Right inset','right',()=>b.x+b.w-crop.x-crop.w],['Bottom inset','bottom',()=>b.y+b.h-crop.y-crop.h]];
+ for(const [name,key,get]of specs){const label=document.createElement('label');label.textContent=name+' (px)';const input=document.createElement('input');input.type='number';input.min=['w','h'].includes(key)?'1':'0';input.value=Math.round(get());input.dataset.cropField=key;
+  input.onchange=()=>{if(!crop)return;const ratio=cropRatio==='free'?0:cropRatio.split(':').map(Number).reduce((a,b)=>a/b);const next=core.editCrop(crop,b,key,input.value,ratio);if(!next){input.value=Math.round(get());return}finishCropDrag(null,true);crop=next;positionCrop();showPanel()};label.append(input);fields.append(label)}panel.append(fields)
 }
+
 function showLayerControls(kind){
  if(!overlays.length){hint('Add an element to edit its position, color and layer order.');return}
  heading('Selected layer');const chooser=document.createElement('select');chooser.className='text-select';overlays.forEach((o,i)=>{const opt=document.createElement('option');opt.value=i;opt.textContent=(i+1)+'. '+layerName(o,i);chooser.append(opt)});const placeholder=document.createElement('option');placeholder.value='-1';placeholder.textContent='Choose a layer';chooser.prepend(placeholder);chooser.value=selectedOverlay;chooser.onchange=()=>syncLayerSelection(Number(chooser.value));panel.append(chooser);
@@ -1354,7 +1331,7 @@ function selectTab(t){
   if(!base){setStatus('Open a photo before cropping');triggerUpload();return}
   beginCrop('photo','crop');
  }else{
-  if(tab==='crop'&&crop){crop=null;cropTarget='canvas';cropIndex=-1;positionCrop()}
+  if(tab==='crop'&&crop){finishCropDrag(null,true);crop=null;cropTarget='canvas';cropIndex=-1;positionCrop()}
   tab=t;
   document.querySelectorAll('[data-tab]').forEach(e=>e.classList.toggle('active',e.dataset.tab===t));
   brushActive=false;
@@ -1452,23 +1429,18 @@ function flip(horizontal){
  overlays=next;selectedPhoto=null;selectedTextIndex=-1;showPanel();render();
 }
 function beginCrop(target='canvas',panelTab='tools'){
- if(!base)return;if(!inlineTextInput.hidden)closeInlineTextEditor();selectedTextIndex=-1;positionTextSelection();brushActive=false;selectedPhoto=null;positionPhotoSelection();cropTarget=target==='overlay'&&selectedImage()&&!selectedImage().locked&&selectedImage().visible!==false?'overlay':target==='photo'?'photo':'canvas';
+ if(!base)return;finishCropDrag(null,true);viewPointers.clear();panDrag=null;viewPinch=null;setViewMode('select');if(!inlineTextInput.hidden)closeInlineTextEditor();selectedTextIndex=-1;positionTextSelection();brushActive=false;selectedPhoto=null;positionPhotoSelection();cropTarget=target==='overlay'&&selectedImage()&&!selectedImage().locked&&selectedImage().visible!==false?'overlay':target==='photo'?'photo':'canvas';
  cropIndex=cropTarget==='overlay'?selectedOverlay:-1;cropRatio='free';
- const b=cropBounds();
- // Oversized photos start cropping at the four visible canvas edges, never outside.
- const r=cropTarget==='overlay'?visualLayerBounds(overlays[cropIndex]):cropTarget==='photo'?photoBounds:null;
- const oversized=!!r&&(r.x<0||r.y<0||r.x+r.w>base.width||r.y+r.h>base.height);
- const m=oversized?0:.08;
- crop={x:Math.round(b.x+b.w*m),y:Math.round(b.y+b.h*m),w:Math.max(1,Math.round(b.w*(1-2*m))),h:Math.max(1,Math.round(b.h*(1-2*m)))};
+ const b=cropBounds();if(!b){crop=null;positionCrop();setStatus('Move the photo onto the canvas before cropping.');return}crop={...b};
  positionCrop();tab=panelTab;document.querySelectorAll('[data-tab]').forEach(e=>e.classList.toggle('active',e.dataset.tab===panelTab));showPanel();setStatus('Drag inside the crop or its handles; outside clicks are ignored');
 }
 function setCropRatio(ratio){
- if(!crop||!base)return;cropRatio=ratio;
+ if(!crop||!base)return;finishCropDrag(null,true);cropRatio=ratio;
  if(ratio!=='free'){const b=cropBounds(),[a,d]=ratio.split(':').map(Number);let w=Math.min(b.w,b.h*a/d),h=w*d/a;if(h>b.h){h=b.h;w=h*a/d}crop={x:Math.round(b.x+(b.w-w)/2),y:Math.round(b.y+(b.h-h)/2),w:Math.max(1,Math.round(w)),h:Math.max(1,Math.round(h))}}
  positionCrop();showPanel();
 }
 function applyCrop(){
- if(!crop||!base)return;const b=cropBounds(),x=Math.round(clamp(crop.x,b.x,b.x+b.w-1)),y=Math.round(clamp(crop.y,b.y,b.y+b.h-1));
+ if(!crop||!base)return;finishCropDrag(null,false);const b=cropBounds(),x=Math.round(clamp(crop.x,b.x,b.x+b.w-1)),y=Math.round(clamp(crop.y,b.y,b.y+b.h-1));
  const w=Math.max(1,Math.round(Math.min(crop.w,b.x+b.w-x))),h=Math.max(1,Math.round(Math.min(crop.h,b.y+b.h-y))),r={x,y,w,h};
  if(cropTarget==='overlay'){
   const o=overlays[cropIndex];if(!o?.image)return;const edited=cropPhoto(o,r);if(!edited){setStatus('Crop does not overlap photo layer');return}
@@ -1702,43 +1674,37 @@ const endPaint=e=>{
 canvas.addEventListener('pointerup',endPaint);canvas.addEventListener('pointercancel',endPaint);
 canvas.addEventListener('lostpointercapture',e=>{if(painting&&e.pointerId===paintPointerId)endPaint({...e,pointerId:e.pointerId,type:'pointercancel'})});
 $('cropBox').addEventListener('pointerdown',e=>{
- if(!crop||!base)return;e.preventDefault();e.stopPropagation();const p=pointerPosition(e),b=cropBounds(),r={x:(crop.x-b.x)/b.w,y:(crop.y-b.y)/b.h,w:crop.w/b.w,h:crop.h/b.h};
- drag={mode:e.target.dataset.handle||'move',from:{x:(p.x-b.x)/b.w,y:(p.y-b.y)/b.h},start:r};
+ if(!crop||!base||drag||e.button!==0)return;
+ e.preventDefault();e.stopPropagation();const layout=canvas.getBoundingClientRect(),p=pointerPosition(e),b=cropBounds(),r={x:(crop.x-b.x)/b.w,y:(crop.y-b.y)/b.h,w:crop.w/b.w,h:crop.h/b.h},from={x:(p.x-b.x)/b.w,y:(p.y-b.y)/b.h};
+ const mode=window.LOOXCrop.hit(r,from.x,from.y,layout.width*b.w/base.width,layout.height*b.h/base.height,{radius:e.pointerType==='touch'?18:12})||e.target.dataset.handle||'move';
+ drag={pointerId:e.pointerId,pointerType:e.pointerType,mode,from,start:r,original:{...crop},bounds:{...b},layout:{left:layout.left,top:layout.top,width:layout.width,height:layout.height}};
  $('cropBox').setPointerCapture(e.pointerId)
 });
-// Crop dragging only updates the selection outline, never reprocesses image pixels.
+// Move only the overlay during a crop gesture; keep the photo pixels unchanged.
 let cropMoveFrame=0,queuedCropPointer=null;
 function applyPendingCropPointer(){
- if(!queuedCropPointer||!drag||!crop||!base)return;
- const p=pointerPosition(queuedCropPointer),b=cropBounds(),r=canvas.getBoundingClientRect();
+ if(!queuedCropPointer||!drag||!crop||!base)return true;
+ const r=canvas.getBoundingClientRect(),initial=drag.layout;if(['left','top','width','height'].some(key=>Math.abs(r[key]-initial[key])>1))return false;
+ const b=drag.bounds,p={x:(queuedCropPointer.clientX-initial.left)*base.width/initial.width,y:(queuedCropPointer.clientY-initial.top)*base.height/initial.height};
  const ratio=cropRatio==='free'?0:Number(cropRatio.split(':')[0])/Number(cropRatio.split(':')[1]);
- const next=window.LOOXCrop.drag(drag.start,drag.mode,drag.from,
-  {x:(p.x-b.x)/b.w,y:(p.y-b.y)/b.h},r.width*b.w/base.width,r.height*b.h/base.height,ratio);
- crop={x:Math.round(b.x+next.x*b.w),y:Math.round(b.y+next.y*b.h),
-  w:Math.max(1,Math.round(next.w*b.w)),h:Math.max(1,Math.round(next.h*b.h))};
- positionCrop();
+ const next=window.LOOXCrop.drag(drag.start,drag.mode,drag.from,{x:(p.x-b.x)/b.w,y:(p.y-b.y)/b.h},initial.width*b.w/base.width,initial.height*b.h/base.height,ratio,{minPixels:drag.pointerType==='touch'?40:16});
+ crop={x:b.x+next.x*b.w,y:b.y+next.y*b.h,w:next.w*b.w,h:next.h*b.h};positionCrop();return true;
 }
 $('cropBox').addEventListener('pointermove',e=>{
- if(!drag||!crop)return;
- e.preventDefault();
- queuedCropPointer={clientX:e.clientX,clientY:e.clientY};
- if(cropMoveFrame)return;
- cropMoveFrame=requestAnimationFrame(()=>{
-  cropMoveFrame=0;
-  applyPendingCropPointer();
-  queuedCropPointer=null;
- });
+ if(!drag||!crop||e.pointerId!==drag.pointerId)return;e.preventDefault();queuedCropPointer={clientX:e.clientX,clientY:e.clientY};if(cropMoveFrame)return;
+ cropMoveFrame=requestAnimationFrame(()=>{cropMoveFrame=0;if(!applyPendingCropPointer())finishCropDrag(null,true);queuedCropPointer=null});
 });
 function finishCropDrag(e,cancel=false){
- if(!drag)return;
- if(cropMoveFrame)cancelAnimationFrame(cropMoveFrame);
- cropMoveFrame=0;
- if(!cancel){queuedCropPointer={clientX:e.clientX,clientY:e.clientY};applyPendingCropPointer()}
- queuedCropPointer=null;drag=null;
- if(!cancel)showPanel();
+ if(!drag||e&&e.pointerId!==drag.pointerId)return;
+ if(cropMoveFrame)cancelAnimationFrame(cropMoveFrame);cropMoveFrame=0;
+ if(!cancel){if(e)queuedCropPointer={clientX:e.clientX,clientY:e.clientY};if(!applyPendingCropPointer())cancel=true}
+ const previous=drag,box=$('cropBox');queuedCropPointer=null;drag=null;if(cancel&&crop)crop={...previous.original};
+ try{if(box.hasPointerCapture(previous.pointerId))box.releasePointerCapture(previous.pointerId)}catch{}
+ positionCrop();if(crop)showPanel();
 }
 $('cropBox').addEventListener('pointerup',e=>finishCropDrag(e));
 $('cropBox').addEventListener('pointercancel',e=>finishCropDrag(e,true));
+$('cropBox').addEventListener('lostpointercapture',e=>finishCropDrag(e,true));
 $('cropBox').addEventListener('keydown',e=>{const move={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!move||!crop)return;e.preventDefault();const step=e.shiftKey?10:1;const b=cropBounds();crop.x=clamp(crop.x+move[0]*step,b.x,b.x+b.w-crop.w);crop.y=clamp(crop.y+move[1]*step,b.y,b.y+b.h-crop.h);positionCrop();showPanel()});
 let exportPreview=null,exportPreviewKey='',exportTimer=0,exportToken=0;
 const fileSizeLabel=bytes=>bytes>=1048576?(bytes/1048576).toFixed(2)+' MB':(bytes/1024).toFixed(1)+' KB';
@@ -1852,7 +1818,7 @@ $('panView').addEventListener('click',()=>setViewMode(viewMode==='pan'?'select':
 function setViewZoom(value){zoom=clamp(value,.2,8);layoutCanvas()}
 const viewZone=$('dropzone');
 viewZone.addEventListener('pointerdown',e=>{
- if(viewMode!=='pan'||!base||e.target.closest('button'))return;e.preventDefault();e.stopPropagation();
+ if(crop||viewMode!=='pan'||!base||e.target.closest('button'))return;e.preventDefault();e.stopPropagation();
  viewPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});viewZone.setPointerCapture(e.pointerId);
  panDrag={id:e.pointerId,x:e.clientX,y:e.clientY,left:viewZone.scrollLeft,top:viewZone.scrollTop};
  if(viewPointers.size===2){const [a,b]=[...viewPointers.values()];viewPinch={distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),zoom}}
