@@ -1,0 +1,25 @@
+/* Upgrade-only preview presentation; credits and checkout remain server-controlled. */
+.lp-page[data-account-upgrade] .lp-preview-badge{align-self:flex-end;color:#b2d7fa;background:#1b3950;border:1px solid #39617c;border-radius:99px;padding:5px 10px;font-size:10px;font-weight:700;letter-spacing:.05em;margin:0 0 -28px;z-index:1}
+.lp-page[data-account-upgrade] .lp-plan[data-preview] .lp-tier-icon{width:44px;height:44px;margin:0 0 20px;border-radius:13px}
+.lp-page[data-account-upgrade] .lp-plan[data-preview] .lp-plan-description{min-height:44px;margin-bottom:16px;color:#9eb1c8}
+.lp-page[data-account-upgrade] .lp-plan[data-preview] .lp-credit-allowance{display:flex;flex-direction:column;gap:7px;margin:0 0 17px;padding:18px 0 20px;border-bottom:1px solid #78b9ff26}
+.lp-page[data-account-upgrade] .lp-credit-number{display:inline-block;font-size:inherit;line-height:1.05;letter-spacing:-.05em}
+.lp-page[data-account-upgrade] .lp-credit-unit{display:block;font-size:14px;font-weight:600;letter-spacing:0;line-height:1.5}
+.lp-page[data-account-upgrade] .lp-plan[data-preview] .lp-credit-number{font-size:clamp(46px,5vw,64px);font-weight:750;color:#b2dcff}
+.lp-page[data-account-upgrade] .lp-credit-preview{font-size:10px;font-weight:450;line-height:1.6;color:#8fa9c2;letter-spacing:0;max-width:240px}
+html body.lp-page[data-account-upgrade] .lp-plan[data-preview] .lp-plan-price{font-size:29px!important;letter-spacing:-.04em}
+.lp-page[data-account-upgrade] .lp-plan[data-preview] .lp-plan-price-row{min-height:0;margin:0 0 5px;gap:7px}
+html body.lp-page[data-account-upgrade] .lp-plan[data-preview] .lp-price-detail{min-height:0;margin:3px 0 18px;font-size:11px!important;color:#90abc6}
+.lp-page[data-account-upgrade] .lp-plan[data-preview] .lp-plan-usecase{font-size:12px;min-height:0;font-weight:500;margin:0 0 18px;line-height:1.7;color:#bad2e9}
+.lp-page[data-account-upgrade] .lp-plan[data-preview] .lp-plan-features{margin-bottom:7px;gap:10px}
+html body.lp-page[data-account-upgrade] .lp-plan[data-preview] .lp-plan-features li{font-size:12px!important;color:#c6d8e9}
+html body.lp-page[data-account-upgrade] .lp-plan[data-preview] .lp-plan-small{font-size:10px!important;line-height:1.65!important;text-align:left;color:#90a5bd;margin:12px 0 20px}
+.lp-page[data-account-upgrade] .lp-plan[data-preview] .lp-plan-grow{min-height:20px}
+.lp-page[data-account-upgrade] .lp-model-check{display:flex;align-items:center;justify-content:center;gap:10px;padding:13px 10px;min-height:44px;background:#215a88;color:#e7f3ff;border:1px solid #4f91c5;border-radius:11px;font-size:12px;font-weight:650;text-decoration:none;transition:background .18s,border-color .18s}
+.lp-page[data-account-upgrade] .lp-model-check:hover{background:#2a6ea3;border-color:#a7d3f5}
+.lp-page[data-account-upgrade] .lp-model-check:focus-visible{outline:2px solid #b2dcff;outline-offset:4px}
+.lp-page[data-account-upgrade] .lp-return-note{font-size:10px;text-align:center;line-height:1.6;color:#98b7d1;margin:10px 0}
+html body.lp-page[data-account-upgrade] .lp-plan[data-preview]>.lp-btn{min-height:25px!important;font-size:10px!important;background:transparent;box-shadow:none;border:0;color:#9bb0c6!important;opacity:1;padding:4px}
+.lp-page[data-account-upgrade] .lp-plan[data-preview]>.lp-plan-small:empty{display:none}
+@media(max-width:700px){.lp-page[data-account-upgrade] .lp-plan[data-preview]{padding:24px!important}.lp-page[data-account-upgrade] .lp-plan[data-preview] .lp-plan-description{min-height:0}.lp-page[data-account-upgrade] .lp-plan-grid{gap:18px}.lp-page[data-account-upgrade] .lp-plan[data-preview] .lp-credit-number{font-size:60px}.lp-page[data-account-upgrade] .lp-plan[data-preview] .lp-plan-grow{min-height:10px}}
+@media(prefers-reduced-motion:reduce){.lp-page[data-account-upgrade] .lp-model-check{transition:none}}

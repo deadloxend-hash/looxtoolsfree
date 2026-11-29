@@ -24,24 +24,30 @@ function renderPlans(cfg,failed=false){
  for(const id of ['free','creator','pro','business']){
   const key=id==='free'?id:id+(cadence==='year'?'_yearly':'');
   const p=plans.find(p=>p.id===key)||proposedPlans.find(p=>p.id===key),copy=presentation[id],featured=id==='pro';
-  const card=elem('article','lp-plan'+(featured?' lp-plan-featured':''));card.dataset.plan=id;
-  if(featured)card.append(elem('span','lp-featured-badge','MOST POPULAR'));
+  const preview=id!=='free'&&!live;
+  const card=elem('article','lp-plan'+(featured?' lp-plan-featured':''));card.dataset.plan=id;if(preview)card.dataset.preview='true';
+  if(preview)card.append(elem('span','lp-preview-badge','Coming Soon'));
+  if(featured&&!preview)card.append(elem('span','lp-featured-badge','LOOX PRO'));
   card.append(elem('span','lp-tier-icon lp-tier-'+id,copy.icon),elem('div','lp-plan-label',copy.eyebrow),elem('h3','lp-plan-name',copy.name),elem('p','lp-plan-description',copy.description));
   const price=elem('div','lp-plan-price-row');price.append(elem('span','lp-plan-price',money(p.price_cents)),elem('span','lp-plan-period',id==='free'?'always free':cadence==='year'?'/ year':'/ month'));card.append(price);
-  card.append(elem('p','lp-price-detail',id==='free'?'Automatically assigned after verified signup':cadence==='year'?money(p.price_cents/12)+' / month equivalent · billed yearly':'Billed monthly · cancel renewal anytime'));
-  card.append(elem('div','lp-credit-allowance',p.credits.toLocaleString()+' credits'+(id==='free'?' to start':cadence==='year'?' per year':' per month')));
+  card.append(elem('p','lp-price-detail',preview?'Preview price · payments are not open':id==='free'?'Automatically assigned after verified signup':cadence==='year'?money(p.price_cents/12)+' / month equivalent · billed yearly':'Billed monthly · cancel renewal anytime'));
+  const allowance=elem('div','lp-credit-allowance');allowance.append(elem('strong','lp-credit-number',p.credits.toLocaleString()),elem('span','lp-credit-unit',id==='free'?'credits to start':cadence==='year'?'credits per year':'credits per month'));
+  if(preview){allowance.append(elem('small','lp-credit-preview','Planned allowance · available when this plan launches'));card.append(allowance);price.before(allowance);}else card.append(allowance);
   const standardCost=Math.max(1,Number(cfg?.operations?.find(o=>o.id==='generate')?.cost)||3);
   const imageCount=Math.floor(p.credits/standardCost).toLocaleString();
-  card.append(elem('p','lp-plan-usecase',id==='free'?'Try AI images and basic tools':cadence==='year'?'Up to '+imageCount+' standard AI images per year':'Up to '+imageCount+' standard AI images per month'));
+  card.append(elem('p','lp-plan-usecase',id==='free'?'Try AI images and basic tools':preview?'Make room for more ideas. See which models you can try today.':cadence==='year'?'Up to '+imageCount+' standard AI images per year':'Up to '+imageCount+' standard AI images per month'));
   const features=id==='business'?['4,000 credits per month','All Pro model access; premium video priced by model and length','Private creations and credit history','Priority access to local GPU when available']:id==='free'?['25 credits after email verification','Earn 5 return credits every 12 hours; balance cap 50','Local AI models when the GPU is online','Free browser tools and a Basic profile badge']:id==='creator'?['500 credits per month','Standard cloud video models and AI images','Credits shown before each generation','Creator badge and local queue priority']:['1,500 credits per month','Creator features plus premium video models','Pay credits based on chosen model and duration','Pro badge and highest local queue priority'];
-  const list=elem('ul','lp-plan-features');for(const text of features)list.append(elem('li','',text));
-  card.append(list,elem('p','lp-plan-small',id==='free'?'Rewards require a manual claim. First reward unlocks 12 hours after your first signed-in visit.':cadence==='year'?'All annual credits arrive after a successful annual payment.':'Credits arrive after each successful monthly payment.'));
-  const examples=elem('div','lp-plan-estimates');examples.dataset.credits=p.credits;examples.dataset.tier=id==='free'?'basic':id;card.append(examples);
+  const previewFeatures=id==='business'?['Planned for teams and higher creative volume','Model access and credit costs confirmed before launch','Keep using available LOOX tools while you wait']:id==='pro'?['A larger planned monthly creative allowance','Premium model access is Coming Soon','Explore live models before planning your next project']:['A planned monthly allowance for everyday creating','More image and video models are Coming Soon','Check live availability before you start creating'];
+  const list=elem('ul','lp-plan-features');for(const text of preview?previewFeatures:features)list.append(elem('li','',text));
+  card.append(list,elem('p','lp-plan-small',preview?'No charge today. Final pricing, credits and features will be confirmed before launch.':id==='free'?'Rewards require a manual claim. First reward unlocks 12 hours after your first signed-in visit.':cadence==='year'?'All annual credits arrive after a successful annual payment.':'Credits arrive after each successful monthly payment.'));
+  const examples=elem('div','lp-plan-estimates');examples.dataset.credits=p.credits;examples.dataset.tier=id==='free'?'basic':id;if(!preview)card.append(examples);
   const button=elem('button','lp-btn '+(featured?'lp-btn-primary':'lp-btn-secondary')),note=elem('p','lp-plan-small');button.type='button';note.setAttribute('role','status');
   if(state.user&&current===(id==='free'?'basic':id)){button.textContent='Your current plan';button.disabled=true;}
   else if(id==='free'){button.textContent=state.user?'Basic included':'Start creating free';button.disabled=Boolean(state.user);button.onclick=()=>auth('register');}
   else{const configured=live&&(!Array.isArray(cfg.checkoutPlans)||cfg.checkoutPlans.includes(key));button.textContent=configured?'Choose '+copy.name:'Coming Soon';button.disabled=!configured;planAction(button,note,key);}
-  card.append(elem('div','lp-plan-grow'),button,note);host.append(card);
+  card.append(elem('div','lp-plan-grow'));
+  if(preview){const link=elem('a','lp-model-check','Check live models →');link.href='ai-image-landing.html#image-models';link.setAttribute('aria-label','Check live model availability for '+copy.name);card.append(link,elem('p','lp-return-note','New models, more possibilities. Check back for availability updates.'));}
+  card.append(button,note);host.append(card);
  }
  renderEstimates(cfg);
 }

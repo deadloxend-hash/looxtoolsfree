@@ -18,5 +18,14 @@ test('all four plans render before configuration loads, then initialize estimate
  const source=fs.readFileSync(new URL('../platform/account-pages.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'');
  vm.runInNewContext(source,context);assert.equal(called,true);assert.equal(ids['lp-credit-estimator'].hidden,true);assert.equal(ids['lp-plan-grid'].children.length,4);
  assert.match(ids['lp-plan-grid'].children[3].children.map(n=>n.textContent||'').join(' '),/LOOX Business/);
+ const preview=ids['lp-plan-grid'].children.slice(1);
+ const flat=n=>[n.textContent||'',...n.children.map(flat)].join(' ');
+ for(const [i,card]of preview.entries()){
+  assert.equal(card.dataset.preview,'true');
+  assert.match(flat(card),new RegExp(['500','1,500','4,000'][i]));
+  assert.match(flat(card),/Planned allowance/);assert.doesNotMatch(flat(card),/Billed monthly|Credits arrive after|Spend the whole/);
+  const link=card.children.find(n=>n.className==='lp-model-check');assert.equal(link.href,'ai-image-landing.html#image-models');
+  assert.equal(card.children.find(n=>n.tag==='button').disabled,true);
+ }
  await Promise.resolve();assert.equal(ids['lp-credit-estimator'].hidden,false);assert.equal(ids['lp-plan-grid'].children.length,4);assert.equal(ids['lp-estimate-model'].options[0].value,'grok_video');
 });
