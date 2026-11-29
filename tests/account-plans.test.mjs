@@ -22,8 +22,8 @@ test('all four plans render before configuration loads, then initialize estimate
  const flat=n=>[n.textContent||'',...n.children.map(flat)].join(' ');
  for(const [i,card]of preview.entries()){
   assert.equal(card.dataset.preview,'true');
-  assert.match(flat(card),new RegExp(['500','1,500','4,000'][i]));
-  assert.match(flat(card),/Planned allowance/);assert.doesNotMatch(flat(card),/Billed monthly|Credits arrive after|Spend the whole/);
+  assert.match(flat(card),new RegExp(['2,000','6,000','15,000'][i]));
+  assert.match(flat(card),/Draft allowance/);assert.match(flat(card),/Planning examples only/);assert.match(flat(card),/not confirmed launch allowances/);assert.match(flat(card),/Daily limits and local GPU availability/);assert.match(flat(card),new RegExp('Up to '+['400','1,200','3,000'][i]+' videos'));assert.match(flat(card),new RegExp('Up to '+['13','40','100'][i]+' videos'));assert.doesNotMatch(flat(card),/unlimited local images/i);assert.doesNotMatch(flat(card),/Billed monthly|Credits arrive after|Spend the whole/);
   const link=card.children.find(n=>n.className==='lp-model-check');assert.equal(link.href,'ai-image-landing.html#image-models');
   assert.equal(card.children.find(n=>n.tag==='button').disabled,true);
  }

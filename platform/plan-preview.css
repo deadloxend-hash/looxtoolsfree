@@ -23,3 +23,13 @@ html body.lp-page[data-account-upgrade] .lp-plan[data-preview]>.lp-btn{min-heigh
 .lp-page[data-account-upgrade] .lp-plan[data-preview]>.lp-plan-small:empty{display:none}
 @media(max-width:700px){.lp-page[data-account-upgrade] .lp-plan[data-preview]{padding:24px!important}.lp-page[data-account-upgrade] .lp-plan[data-preview] .lp-plan-description{min-height:0}.lp-page[data-account-upgrade] .lp-plan-grid{gap:18px}.lp-page[data-account-upgrade] .lp-plan[data-preview] .lp-credit-number{font-size:60px}.lp-page[data-account-upgrade] .lp-plan[data-preview] .lp-plan-grow{min-height:10px}}
 @media(prefers-reduced-motion:reduce){.lp-page[data-account-upgrade] .lp-model-check{transition:none}}
+
+/* Draft capacity math is visually separate from confirmed account entitlements. */
+.lp-page[data-account-upgrade] .lp-capacity{margin:0 0 20px;padding:15px;background:#0b1624;border:1px solid #365571;border-radius:13px;min-width:0}
+.lp-page[data-account-upgrade] .lp-capacity h4{font-size:13px;line-height:1.5;margin:0 0 6px;color:#e7f3ff}
+.lp-page[data-account-upgrade] .lp-capacity-note{font-size:11px;line-height:1.65;color:#a7bdd1;margin:0 0 12px}
+.lp-page[data-account-upgrade] .lp-capacity-row{display:flex;flex-direction:column;gap:3px;padding:12px 0;border-top:1px solid #294059;min-width:0}
+.lp-page[data-account-upgrade] .lp-capacity-count{font-size:20px;line-height:1.25;letter-spacing:-.025em;color:#b4dfff}
+.lp-page[data-account-upgrade] .lp-capacity-model{font-size:12px;line-height:1.5;color:#e2edf7}
+.lp-page[data-account-upgrade] .lp-capacity-settings{font-size:10px;line-height:1.65;color:#9db5cc}
+.lp-page[data-account-upgrade] .lp-capacity>.lp-capacity-note:last-child{border-top:1px solid #294059;margin:0;padding-top:12px}
