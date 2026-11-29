@@ -17,7 +17,7 @@
 
 <link rel="stylesheet" href="loox-experience.css?v=obsidian-blue-1">
 <link rel="stylesheet" href="loox-page-back.css?v=obsidian-blue-1">
-<link rel="stylesheet" href="loox-sitewide-nav.css?v=nav-20261127-1"><link rel="stylesheet" href="platform/navigation-layout.css?v=nav-20261127-1"><script defer src="platform/privacy.js?v=settings-2-20261124"></script><link rel="stylesheet" href="platform/launch-ui.css?v=launch-20261125"><meta property="og:type" content="website"><meta property="og:title" content="LOOX Video Studio — Layered Online Video Editor"><meta property="og:description" content="Give every clip a clear purpose. Bring pictures, sound and a few well-chosen words together in one timeline. Learn the workflow, choose useful settings, and review privacy details with LOOX Tools."><meta property="og:url" content="https://deadloxend-hash.github.io/looxtoolsfree/video-editor.html"><meta property="og:image" content="https://deadloxend-hash.github.io/looxtoolsfree/assets/tool-art/photo-editor.webp"><link rel="canonical" href="https://deadloxend-hash.github.io/looxtoolsfree/video-editor.html"><meta name="robots" content="index,follow"><link rel="stylesheet" href="loox-video-mobile.css?v=20261129-1"></head>
+<link rel="stylesheet" href="loox-sitewide-nav.css?v=nav-20261127-1"><link rel="stylesheet" href="platform/navigation-layout.css?v=nav-20261127-1"><script defer src="platform/privacy.js?v=settings-2-20261124"></script><link rel="stylesheet" href="platform/launch-ui.css?v=launch-20261125"><meta property="og:type" content="website"><meta property="og:title" content="LOOX Video Studio — Layered Online Video Editor"><meta property="og:description" content="Give every clip a clear purpose. Bring pictures, sound and a few well-chosen words together in one timeline. Learn the workflow, choose useful settings, and review privacy details with LOOX Tools."><meta property="og:url" content="https://deadloxend-hash.github.io/looxtoolsfree/video-editor.html"><meta property="og:image" content="https://deadloxend-hash.github.io/looxtoolsfree/assets/tool-art/photo-editor.webp"><link rel="canonical" href="https://deadloxend-hash.github.io/looxtoolsfree/video-editor.html"><meta name="robots" content="index,follow"><link rel="stylesheet" href="loox-video-mobile.css?v=canvas-20261129-2"></head>
 <body class="studio-page video-studio-page">
 <header class="studio-top">
   <button type="button" class="video-mobile-only video-project-menu" id="mobileProjectMenu" aria-label="Project menu" aria-haspopup="dialog">•••</button>
@@ -77,7 +77,7 @@
  <label class="studio-field"><span>File name</span><input id="exportName" value="loox-video" maxlength="120"></label><label class="studio-field"><span>Container / codec</span><select id="exportFormat"></select></label><label class="studio-field"><span>Video bitrate (Mbps)</span><input id="exportBitrate" type="number" min="1" max="80" step="1" value="8"></label><label class="studio-field"><span>Aspect ratio</span><select id="aspect"><option value="16:9">16:9 Widescreen</option><option value="9:16">9:16 Vertical</option><option value="1:1">1:1 Square</option><option value="4:5">4:5 Portrait</option></select></label>
  <label class="studio-field"><span>Resolution</span><select id="resolution"><option value="320">320p</option><option value="480">480p</option><option value="720" selected>720p HD</option><option value="1080">1080p Full HD</option><option value="1440">1440p QHD</option><option value="2160">2160p / 4K UHD*</option></select></label>
  <label class="studio-field"><span>Capture target (fps)</span><select id="fps"><option value="24">24 fps</option><option value="25">25 fps</option><option value="30" selected>30 fps</option><option value="50">50 fps</option><option value="60">60 fps</option></select></label>
- <label class="studio-field"><span>Background</span><input type="color" id="background" value="#171827"></label>
+ <label class="studio-field"><span>Background</span><input type="color" id="background" value="#000000"></label>
  </div><div class="studio-button-row"><button class="studio-btn" id="export">Export video</button><button class="studio-btn secondary" id="cancelExport" disabled>Cancel export</button><span id="exportInfo" class="studio-section-note">Final dimensions adapt to aspect ratio. Export records in real time.</span></div>
  <progress id="exportProgress" max="100" value="0" aria-label="Export progress"></progress><div id="exportResult"></div>
  <p class="studio-footer-note">Export uses the supported container shown above and renders your timeline locally in real time. The chosen frame rate is a capture target; device load can reduce delivered frames. Keep this tab visible during recording. Large projects need more memory; start with 720p. Your media stays on your device.</p>
@@ -86,9 +86,9 @@
 <dialog id="projectDialog" class="studio-export-dialog"><div class="studio-export-head"><h2>Saved projects</h2><button id="closeProjects">Close</button></div><p class="studio-section-note">Saved in this browser, including imported media. Clearing site storage removes these copies. Keep original files and download your project for backup.</p><div id="recentProjects"></div></dialog>
 </main>
 <script src="loox-crop-controls.js?v=settings-2-20261124"></script>
-<script src="loox-video-core.js?v=studio-2-20261126"></script>
-<script src="loox-video-studio.js?v=mobile-20261129-1"></script>
-<script src="loox-video-mobile.js?v=20261129-1"></script>
+<script src="loox-video-core.js?v=canvas-20261129-2"></script>
+<script src="loox-video-studio.js?v=canvas-20261129-2"></script>
+<script src="loox-video-mobile.js?v=canvas-20261129-2"></script>
 
 
 
