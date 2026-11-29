@@ -13,7 +13,7 @@ function valueAt(keys,t,fallback){
  return sorted.at(-1).v;
 }
 function evaluated(c,t){const out={...c};for(const key of animated)out[key]=valueAt(c.animation?.[key],t,c[key]);return out}
-function clone(c){return {...c,cropSource:c.cropSource?{...c.cropSource}:undefined,keys:(c.keys||[]).map(k=>({...k})),animation:JSON.parse(JSON.stringify(c.animation||{}))}}
+function clone(c){const {_starting,...data}=c;return {...data,cropSource:c.cropSource?{...c.cropSource}:undefined,keys:(c.keys||[]).map(k=>({...k})),animation:JSON.parse(JSON.stringify(c.animation||{}))}}
 function splitKeys(keys,t,fallback){const v=valueAt(keys,t,fallback);return [[...(keys||[]).filter(k=>k.t<t).map(k=>({...k})),{t,v}],[{t:0,v},...(keys||[]).filter(k=>k.t>t).map(k=>({...k,t:k.t-t}))]]}
 function splitClip(c,delta){
  const left=clone(c),right=clone(c);left.duration=delta;right.start=c.start+delta;right.duration=c.duration-delta;right.trimStart=c.trimStart+delta*c.rate;
@@ -38,12 +38,19 @@ function validateProject(data){
  });
  return {version:2,name:String(data.name||'Untitled project').slice(0,120),aspect:['16:9','9:16','1:1','4:5'].includes(data.aspect)?data.aspect:'16:9',bg:/^#[0-9a-f]{6}$/i.test(data.bg)?data.bg:'#000000',fps:[24,25,30,50,60].includes(data.fps)?data.fps:30,clips,markers:Array.isArray(data.markers)?data.markers.slice(0,1000).map(v=>clamp(numeric(v),0,36000)):[]};
 }
+function inputNumber(value,min=-Infinity,max=Infinity){if(String(value).trim()==='')return null;const n=Number(value);return Number.isFinite(n)?clamp(n,Number.isFinite(min)?min:-Infinity,Number.isFinite(max)?max:Infinity):null}
+function libraryTemplate(raw={},kind='video'){
+ const out={layer:kind==='audio'?2:kind==='image'?4:0,x:.5,y:.5,w:kind==='video'?1:.46,h:kind==='video'?1:.46,scale:1,angle:0,volume:kind==='image'?0:1,fit:'contain'};
+ for(const key of ['layer','x','y','w','h','scale','angle','volume']){const n=inputNumber(raw[key],...ranges[key]);if(n!==null)out[key]=n}
+ if(['contain','cover'].includes(raw.fit))out.fit=raw.fit;
+ return out;
+}
 function dimensions(r,short){const [a,b]=r.split(':').map(Number);return a>=b?[Math.round(short*a/b/2)*2,Math.round(short/2)*2]:[Math.round(short/2)*2,Math.round(short*b/a/2)*2]}
 // Convert screen coordinates through a layer's rotation and scale before hit testing.
 function layerLocal(c,x,y,w,h){const a=(c.angle||0)*Math.PI/180,dx=x-c.x*w,dy=y-c.y*h,k=c.scale||1;return {x:(dx*Math.cos(a)+dy*Math.sin(a))/k,y:(-dx*Math.sin(a)+dy*Math.cos(a))/k}}
 function layerContains(c,x,y,w,h){const p=layerLocal(c,x,y,w,h);return Math.abs(p.x)<=c.w*w/2&&Math.abs(p.y)<=c.h*h/2}
 function layerCorners(c,w,h){const a=(c.angle||0)*Math.PI/180,k=c.scale||1;return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([sx,sy])=>{const x=sx*c.w*w/2*k,y=sy*c.h*h/2*k;return {x:c.x*w+x*Math.cos(a)-y*Math.sin(a),y:c.y*h+x*Math.sin(a)+y*Math.cos(a)}})}
 function frameMedia(sw,sh,w,h,mode='contain'){if(mode==='cover')return {x:.5,y:.5,w:1,h:1,scale:1,angle:0,fit:'cover',zoom:1,panX:0,panY:0};const k=Math.min(w/sw,h/sh);return {x:.5,y:.5,w:sw*k/w,h:sh*k/h,scale:1,angle:0,fit:'contain',zoom:1,panX:0,panY:0}}
-const api={layerLocal,layerContains,layerCorners,frameMedia,clamp,ease,valueAt,evaluated,clone,splitKeys,splitClip,validateProject,dimensions,animated};
+const api={inputNumber,libraryTemplate,layerLocal,layerContains,layerCorners,frameMedia,clamp,ease,valueAt,evaluated,clone,splitKeys,splitClip,validateProject,dimensions,animated};
 if(typeof module==='object')module.exports=api;else root.LOOXVideoCore=api;
 })(typeof globalThis==='object'?globalThis:this);

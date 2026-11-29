@@ -25,3 +25,34 @@ test('fit keeps all portrait pixels and fill covers the canvas',()=>{
  const fill=Core.frameMedia(1080,1920,1920,1080,'cover');
  assert.equal(fill.w,1);assert.equal(fill.h,1);assert.equal(fill.fit,'cover');
 });
+
+test('incomplete numeric edits preserve the current value instead of producing NaN',()=>{
+ for(const value of ['', ' ', 'abc', undefined, Infinity])assert.equal(Core.inputNumber(value,0,100),null);
+ assert.equal(Core.inputNumber('-12',0,100),0);
+ assert.equal(Core.inputNumber('150',0,100),100);
+ assert.equal(Core.inputNumber('3',NaN,NaN),3);
+});
+
+test('saved library metadata retains overlay layout and audio placement',()=>{
+ const overlay={layer:4,x:.2,y:.7,w:.46,h:.3,volume:0,fit:'contain'};
+ const saved=JSON.parse(JSON.stringify(Core.libraryTemplate(overlay,'video')));
+ const restored=Core.libraryTemplate(saved,'video');
+ assert.deepEqual(restored,Core.libraryTemplate(overlay,'video'));
+ assert.equal(restored.layer,4);assert.equal(restored.volume,0);assert.equal(restored.w,.46);
+ assert.equal(Core.libraryTemplate({},'audio').layer,2);
+ assert.equal(Core.libraryTemplate({w:'invalid',layer:Infinity},'image').w,.46);
+});
+
+test('split titles remain media-free and preserve their text and transform',()=>{
+ const title={id:1,kind:'text',text:'My title',start:0,duration:4,trimStart:0,rate:1,angle:30,scale:1.5};
+ const [left,right]=Core.splitClip(title,1.25);
+ assert.equal(left.duration+right.duration,4);assert.equal(right.text,title.text);
+ assert.equal(right.media,undefined);assert.equal(right.angle,30);assert.equal(right.scale,1.5);
+});
+
+test('undo and clipboard snapshots never retain an in-flight media play lock',()=>{
+ const clip={id:1,kind:'video',_starting:true,media:{paused:true}};
+ const copy=Core.clone(clip);
+ assert.equal(copy._starting,undefined);assert.equal(copy.media,clip.media);
+ assert.equal(clip._starting,true);
+});
