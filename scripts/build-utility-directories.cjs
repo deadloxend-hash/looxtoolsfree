@@ -25,3 +25,6 @@ let home=fs.readFileSync('index.html','utf8');const nav=`<!-- UTILITY DIRECTORY 
 if(home.includes('<!-- UTILITY DIRECTORY LINKS START -->'))home=home.replace(/<!-- UTILITY DIRECTORY LINKS START -->[\s\S]*?<!-- UTILITY DIRECTORY LINKS END -->/,nav);else home=home.replace(' <section class="ut-info"',nav+'\n <section class="ut-info"');
 if(!home.includes('platform/utility-directories.css'))home=home.replace('</head>','<link rel="stylesheet" href="platform/utility-directories.css?v=20261126">\n</head>');fs.writeFileSync('index.html',home);
 let sitemap=fs.readFileSync('sitemap.xml','utf8');for(const d of directories)if(!sitemap.includes('<loc>'+base+d[0]+'</loc>'))sitemap=sitemap.replace('</urlset>',`  <url><loc>${base+d[0]}</loc><lastmod>2026-11-26</lastmod></url>\n</urlset>`);fs.writeFileSync('sitemap.xml',sitemap);console.log('Built '+directories.length+' public category directories');
+
+// Apply the same canonical and social metadata policy as the published pages.
+require("node:child_process").execFileSync("python3",[require("node:path").join(__dirname,"launch-seo.py")],{stdio:"inherit"});
