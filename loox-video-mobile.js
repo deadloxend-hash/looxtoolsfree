@@ -2,6 +2,7 @@
 (()=>{
  'use strict';
  const $=id=>document.getElementById(id),mq=matchMedia('(max-width:900px)'),sheet=$('mobileSheet'),content=$('mobileSheetContent');
+ const feedback=document.createElement('div');feedback.className='video-mobile-feedback';feedback.hidden=true;feedback.setAttribute('role','status');document.querySelector('.studio-stage').append(feedback);let feedbackTimer;new MutationObserver(()=>{const message=$('status').textContent;if(!/select|fail|unsupported|unavailable|unlock|no recorded|relink|cannot|need/i.test(message))return;feedback.textContent=message;feedback.hidden=false;clearTimeout(feedbackTimer);feedbackTimer=setTimeout(()=>feedback.hidden=true,4000)}).observe($('status'),{childList:true});
  let moved=null,anchor=null,returnFocus=null,dockMoved=null,dockAnchor=null,currentState={},dockMode='';
  const dock=document.createElement('section');dock.id='mobileQuickPanel';dock.className='video-mobile-only';dock.hidden=true;dock.innerHTML='<header class="video-quick-head"><h2 id="mobileQuickTitle">Edit clip</h2><button id="mobileCropApply" hidden>Apply crop</button><button id="mobileQuickClose">Done</button></header><div id="mobileQuickContent"></div>';document.querySelector('.studio-workspace').append(dock);
  const send=(action,value,live=false)=>document.dispatchEvent(new CustomEvent('loox:video-edit',{detail:{action,value,live}}));
@@ -40,7 +41,7 @@
  $('mobileSplitClip').onclick=()=>$('split').click();
  $('mobileDeleteClip').onclick=()=>$('deleteClip').click();
  $('mobileDuplicateClip').onclick=()=>$('duplicate')?.click();
- document.addEventListener('loox:video-selection',e=>{currentState=e.detail;quick.querySelectorAll('[data-ratio]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ratio===e.detail.aspect)));quick.querySelectorAll('[data-frame],[data-action],[data-edit],[data-speed]').forEach(b=>b.disabled=!e.detail.selected);for(const id of ['mobileEditClip','mobileSplitClip','mobileDuplicateClip','mobileDeleteClip'])$(id).disabled=!e.detail.selected});
+ document.addEventListener('loox:video-selection',e=>{currentState=e.detail;$('toolCrop').disabled=!e.detail.selected||!['video','image'].includes(e.detail.kind);quick.querySelectorAll('[data-ratio]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ratio===e.detail.aspect)));quick.querySelectorAll('[data-frame],[data-action],[data-edit],[data-speed]').forEach(b=>b.disabled=!e.detail.selected);for(const id of ['mobileEditClip','mobileSplitClip','mobileDuplicateClip','mobileDeleteClip'])$(id).disabled=!e.detail.selected});
  // Tool handlers update the existing library before opening the mobile sheet.
  document.querySelector('.studio-toolrail').addEventListener('click',e=>{
   if(!mq.matches)return;const b=e.target.closest('button');if(!b)return;

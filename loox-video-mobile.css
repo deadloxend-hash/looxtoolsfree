@@ -208,3 +208,8 @@
  .video-studio-page .studio-transport #time{max-width:calc(50% - 30px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px}
  .video-studio-page .studio-timeline{flex-basis:clamp(140px,23dvh,190px)!important}
 }
+@media(max-width:900px){
+ .video-studio-page .studio-stage{position:relative}
+ .video-mobile-feedback{position:absolute;left:12px;right:12px;bottom:48px;z-index:20;max-width:440px;margin:0 auto;background:#142439ee;color:#e3efff;border:1px solid #36516e;border-radius:7px;padding:8px 12px;font-size:11px;pointer-events:none}
+ .video-studio-page .studio-toolrail button:disabled{opacity:.35}
+}
