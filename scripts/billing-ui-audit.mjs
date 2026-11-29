@@ -73,7 +73,7 @@ try{for(const width of [360,390,768,1440]){
   await page.route('https://looxtoolfree-backend.vercel.app/api/loox?**',route=>{
    const action=new URL(route.request().url()).searchParams.get('action');
    return route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({
-    auth:false,billing:false,annualBillingEnabled:false,plans,operations:[{id:'generate',cost:3},{id:'generate_video',cost:8}],videoModels:[],action
+    auth:false,billing:false,annualBillingEnabled:false,plans,operations:[{id:'generate',cost:3},{id:'generate_video',cost:8}],videoModels:[],models:[{id:'premium-preview',name:'Premium image model with a longer display name',status:'coming_soon',available:false}],local:{available:false,status:'temporarily_offline'},action
    })});
   });
   for(const route of ['ai-text-to-image.html','ai-video-generator.html','ai-chat.html']){
@@ -93,17 +93,13 @@ try{for(const width of [360,390,768,1440]){
    assert.equal(await page.locator('#loox-sitewide-drawer').getAttribute('class').then(v=>v.includes('is-open')),true,'Sidebar inaccessible in '+route+' at '+width);checks++;
    await page.keyboard.press('Escape');
    assert.equal(await page.locator('#loox-sitewide-drawer').getAttribute('class').then(v=>v.includes('is-open')),false,'Sidebar must close on Escape');checks++;
-   if(route==='ai-video-generator.html'){
-    await page.locator('.studio-frame-strip').waitFor({timeout:15000});
-    const nativeVisible=await page.locator('#lvg-image-block').evaluate(element=>getComputedStyle(element).display!=='none');
-    assert.equal(nativeVisible,false,'Native video file control must be hidden beside frame strip at '+width);checks++;
-   }
+   if(route==='ai-video-generator.html'){assert.equal(await page.locator('.studio-frame-strip,#lvg-image-block').count(),0,'Coming Soon must not expose upload or generation controls');checks++;}
   }
   await page.goto(root+'ai-image-landing.html',{waitUntil:'domcontentloaded'});
-  await page.locator('#image-landing-model-trigger').waitFor();
-  await page.locator('#image-landing-model-trigger').click();
-  await page.locator('.image-model-option').first().waitFor({timeout:12000});
-  const clipped=await page.locator('.image-model-option').evaluateAll(items=>items.some(item=>{
+  await page.locator('#muse-model-trigger').waitFor();
+  await page.locator('#muse-model-trigger').click();
+  await page.locator('#muse-model-menu [role="option"]').first().waitFor({timeout:12000});
+  const clipped=await page.locator('#muse-model-menu [role="option"]').evaluateAll(items=>items.some(item=>{
    const small=item.querySelector('small'),a=item.getBoundingClientRect(),b=small?.getBoundingClientRect();
    return !!b&&(b.right>a.right+1||b.left<a.left-1);
   }));
