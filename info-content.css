@@ -1,0 +1,17 @@
+/* Long-form information pages share the existing LOOX navigation and theme. */
+.info-page .info-main{padding-inline:clamp(16px,3vw,36px);min-width:0}
+.info-page .info-layout,.info-page .info-longform{min-width:0}
+.info-document-meta{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;font-size:12px;color:var(--info-muted);line-height:1.6}
+.info-document-meta a,.info-contents a{color:var(--info-accent)}
+.info-contents{border:1px solid var(--info-line);border-radius:16px;background:var(--info-surface);padding:0 18px}
+.info-contents summary{padding:16px 0;cursor:pointer;font-weight:750;min-height:48px;overflow-wrap:anywhere}
+.info-contents summary span{font-weight:400;color:var(--info-muted);font-size:12px;margin-left:8px}
+.info-contents ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 22px;margin:0;padding:0 0 18px;list-style:none}
+.info-contents li{min-width:0}
+.info-contents a{display:block;padding:8px 0;font-size:13px;line-height:1.5;text-underline-offset:3px;overflow-wrap:anywhere}
+.info-longform .info-card{scroll-margin-top:110px;overflow-wrap:anywhere}
+.info-longform .info-card p,.info-longform .info-card li{line-height:1.85}
+.info-longform .info-card code{font-size:.9em;color:var(--info-text);overflow-wrap:anywhere}
+.info-longform a:focus-visible,.info-contents summary:focus-visible{outline:2px solid var(--info-accent);outline-offset:4px;border-radius:4px}
+@media(max-width:700px){.info-contents ol{grid-template-columns:minmax(0,1fr)}.info-longform .info-card{padding:22px 18px;border-radius:16px}.info-page .info-hero h1{font-size:clamp(32px,9vw,48px);line-height:1.1;overflow-wrap:anywhere}.info-page .info-footer-grid{column-gap:20px}.info-page .info-footer a{min-height:32px;display:flex;align-items:center;line-height:1.5}.info-document-meta{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.info-longform{scroll-behavior:auto}}
