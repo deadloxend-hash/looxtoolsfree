@@ -88,9 +88,15 @@ export class Community {
   this.grid.replaceChildren(...columns);
   this.masonryCount=count;
  }
+ setProfileVisibility(profile){
+  const own=this.creator===this.state.user?.id;
+  this.profileOnly=Boolean(this.creator&&!own&&(!profile||profile.is_private===true));
+  this.root.classList.toggle('loox-profile-only',this.profileOnly);
+  this.grid.hidden=this.profileOnly;this.status.hidden=this.profileOnly;
+ }
  note(text){this.status.textContent=text;}
  async show(){if(!this.initialized){try{await this.initialize({publicAccess:true,waitForAccount:!this.creator});}catch{}this.initialized=true;}await this.load(true);}
- async load(reset=true){const seq=++this.epoch,uid=this.state.user?.id;this.profileOnly=Boolean(this.creator&&this.creator!==uid);this.root.classList.toggle('loox-profile-only',this.profileOnly);if(this.filters)this.filters.hidden=Boolean(this.creator);if(this.tools)this.tools.hidden=Boolean(this.creator);if(this.grid)this.grid.hidden=this.profileOnly;if(this.status)this.status.hidden=this.profileOnly;if(reset){this.offset=0;this.posts=[];}const offset=this.offset;this.more.disabled=true;this.note('Loading creations…');this.root.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kind===this.kind)));
+ async load(reset=true){const seq=++this.epoch,uid=this.state.user?.id;this.profileOnly=Boolean(this.creator&&this.creator!==uid);this.root.classList.toggle('loox-profile-only',this.profileOnly);if(this.filters)this.filters.hidden=Boolean(this.creator);if(this.tools)this.tools.hidden=Boolean(this.creator);if(this.grid)this.grid.hidden=this.profileOnly;if(this.status)this.status.hidden=this.profileOnly;if(reset){this.offset=0;this.posts=[];this.grid.replaceChildren();this.more.hidden=true;}const offset=this.offset;this.grid.setAttribute('aria-busy','true');this.more.disabled=true;this.note('Loading creations…');this.root.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kind===this.kind)));
  try{if(this.creator)await this.loadProfile(seq);if(this.profileOnly){this.grid.replaceChildren();this.more.hidden=true;this.note('');return;}if(['following','saved','liked'].includes(this.sort)&&!this.state.user){this.grid.replaceChildren();this.more.hidden=true;this.note('Sign in to see your '+this.sort+' feed.');return;}const data=await rpc(this.state,'loox_discover',{p_kind:this.kind,p_sort:this.sort,p_offset:offset,p_creator:this.creator,p_query:this.query,p_collection:this.collection,p_days:this.days});
  // Filter public posts against the authoritative Cloudflare privacy record and
  // show current Cloudflare identity, not stale Supabase profile snapshots.
@@ -99,15 +105,15 @@ export class Community {
  if(reset)this.grid.replaceChildren();for(const post of data.items||[]){this.posts.push(post);const card=this.card(post);card.dataset.feedPosition=String(this.posts.length-1);this.grid.append(card);}this.renderDiscoveryMasonry();this.offset=offset+(data.items||[]).length;this.more.hidden=!data.has_more;this.more.textContent='Load more';this.note(this.offset?'':this.sort==='following'?'Follow creators to see their newest public posts here.':'No matching public creations yet. Private generations stay in My Creations.');if(!offset){const postId=new URLSearchParams(location.search).get('post');const target=this.posts.find(p=>p.id===postId);if(target&&!this.openedLink){this.openedLink=true;await this.details(target);}else if(postId&&!this.openedLink){const linked=await rpc(this.state,'loox_public_post',{p_id:postId});this.openedLink=true;if(linked)await this.details(linked);else this.note('This post is unavailable or private.');}}}
  catch(error){if(seq===this.epoch){
   if(this.creator&&this.profile.getAttribute('aria-busy')==='true'){
-   this.profile.replaceChildren(element('p','community-note',error.message||'Could not load this profile.'));
+   this.profile.replaceChildren(element('p','community-note','This creator profile could not be loaded. It may be private or temporarily unavailable.'),action('Retry profile',()=>this.load(true),'community-button',e=>this.note(e.message)));
    this.profile.setAttribute('aria-busy','false');
   }
   if(reset)this.grid.replaceChildren();
-  this.note(error.message);
+  this.note(error.name==='AbortError'||error.name==='TimeoutError'?'Loading took too long. Try again.':error.message||'Could not load creations. Try again.');
   this.more.hidden=Boolean(this.profileOnly);
   this.more.textContent='Try again';
  }}
- finally{if(seq===this.epoch)this.more.disabled=false;}}
+ finally{if(seq===this.epoch){this.more.disabled=false;this.grid.setAttribute('aria-busy','false');}}}
  card(post){const card=element('article','community-card'),open=action('',()=>{},'community-media');open.setAttribute('aria-label','Open '+post.caption);open.dataset.mediaType=post.media_type;
  // Keep the card at a real height before signed R2 media is fetched.
  // Do not show a browser broken-image glyph or the alt text as layout content.
@@ -383,7 +389,7 @@ export class Community {
    this.profile.setAttribute('aria-busy','true');
   const p=await cloudRequest(this.state,'profile',{query:{id:this.creator}});
   if(seq!==this.epoch)return;
-  this.profile.replaceChildren();this.profile.setAttribute('aria-busy','false');const own=this.state.user?.id===this.creator;
+  this.profile.replaceChildren();this.profile.setAttribute('aria-busy','false');this.setProfileVisibility(p);const own=this.state.user?.id===this.creator;
   if(!p){
    this.profile.append(element('h2','',own?'Create your profile':'Profile unavailable'),
     element('p','community-note',own?'Choose your public name, photo and bio.':'This creator profile is private or unavailable.'));

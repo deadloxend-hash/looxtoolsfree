@@ -30,6 +30,13 @@ on:
       - "cookie-settings.html"
       - "scripts/billing-ui-audit.mjs"
       - "scripts/desktop-studio-audit.mjs"
+      - "scripts/social-launch-audit.mjs"
+      - "scripts/public-launch-audit.mjs"
+      - "scripts/refresh-localized-guides.mjs"
+      - "content/localized-guide-copy.mjs"
+      - "platform/community.js"
+      - "platform/creator.js"
+      - "platform/template-library.js"
       - "platform/desktop-studio.css"
       - "platform/loox-model-picker.js"
       - "platform/account-pages.js"
@@ -61,8 +68,10 @@ jobs:
           node-version: 22
       - name: Audit every root and learning page for missing references and duplicate IDs
         run: python3 scripts/site-ui-static-audit.py
+      - name: Verify localized guide output matches its source
+        run: node scripts/refresh-localized-guides.mjs --check
       - name: Install ephemeral browser testing dependency
-        run: npm install --no-save --no-package-lock --ignore-scripts playwright@latest
+        run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
       - name: Locate a headless browser
         run: |
           if command -v google-chrome >/dev/null 2>&1; then
@@ -87,6 +96,8 @@ jobs:
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/loox-ui-audit-server.log 2>&1 &
           sleep 2
           node scripts/site-responsive-audit.mjs
+      - name: Verify social loading, retry and privacy states with fixture APIs
+        run: node scripts/social-launch-audit.mjs
       - name: Verify privacy choices and mobile consent dialogs
         run: node scripts/privacy-consent-audit.mjs
       - name: Run frontend regression tests
@@ -132,3 +143,14 @@ jobs:
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/loox-billing-server.log 2>&1 &
           node scripts/billing-ui-audit.mjs
+
+  public-launch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Verify public pages, launch gates and anonymous discovery services
+        run: node scripts/public-launch-audit.mjs

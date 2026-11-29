@@ -1,5 +1,5 @@
 import {state,auth,initialize,refresh} from './account.js?v=auth-20261127';
-import {Community,rpc,mediaURL,result} from './community.js?v=ui-20261125';
+import {Community,rpc,mediaURL,result} from './community.js?v=launch-ready-20261129';
 import {cropAvatar} from './avatar-crop.js?v=settings-2-20261124';
 import {cloudRequest,cloudImage,cloudUpload,cloudDelete} from './profile-cloudflare.js?v=settings-2-20261124';
 
@@ -293,14 +293,14 @@ async function loadFeed(reset){
  if(loading&&!reset)return;
  feed.classList.toggle('cx-media-feed',tab==='media');
  if(reset){postMenuAbort.abort();postMenuAbort=new AbortController();offset=0;feed.replaceChildren();engine.posts=[];}
- const run=++epoch,start=offset;loading=true;more.disabled=true;more.hidden=true;
+ const run=++epoch,start=offset,owner=state.user?.id||null;loading=true;more.disabled=true;more.hidden=true;feed.setAttribute('aria-busy','true');
  if(reset){const skel=el('div','cx-feed-loading');for(let i=0;i<3;i++)skel.append(el('div','cx-post-placeholder cx-skeleton'));feed.append(skel);}
  notice('');
  try{
   if(tab==='replies'){
    const replyData=await cloudRequest(state,'replies',{query:{creator_id:creatorId,offset:start}});
    const replies=replyData.items||[];
-   if(run!==epoch)return;
+   if(run!==epoch||owner!==(state.user?.id||null))return;
    if(reset)feed.replaceChildren();
    for(const reply of replies)feed.append(replyCard(reply));
    offset=start+replies.length;
@@ -309,19 +309,19 @@ async function loadFeed(reset){
    return;
   }
   const data=await cloudRequest(state,'feed',{query:{tab,creator_id:creatorId,offset:start}});
-  if(run!==epoch)return;
+  if(run!==epoch||owner!==(state.user?.id||null))return;
   if(reset)feed.replaceChildren();
   let items=data.items||[];
   if(tab==='posts'&&start===0&&profile.pinned_post_id){
    let pinned=items.find(p=>p.id===profile.pinned_post_id);
    if(!pinned)pinned=await rpc(state,'loox_public_post',{p_id:profile.pinned_post_id}).catch(()=>null);
-   if(run!==epoch)return;
+   if(run!==epoch||owner!==(state.user?.id||null))return;
    if(pinned)items=[pinned,...items.filter(p=>p.id!==pinned.id)];
   }
   if(reset)engine.posts=[];
   for(const post of items){engine.posts.push(post);feed.append(tab==='media'?mediaTile(post):postCard(post));}
   offset=start+(data.items||[]).length;
-  more.hidden=!data.has_more;
+  more.hidden=!data.has_more;more.textContent='Load more';
   if(!offset&&!items.length){
    const empty=el('div','cx-empty-feed');empty.append(svg(tab==='likes'?'heart':'image',30),
      el('h3','',tab==='likes'?'No liked posts yet':tab==='media'?'No public media yet':'No posts yet'),
@@ -329,8 +329,8 @@ async function loadFeed(reset){
    if(isOwn&&tab!=='likes')empty.append(link('Create something','ai-image-landing.html','cx-button cx-button-primary'));
    feed.append(empty);
   }
- }catch(e){if(run===epoch){if(reset)feed.replaceChildren();showError(e);more.hidden=true;}}
- finally{if(run===epoch){loading=false;more.disabled=false;}}
+ }catch(e){if(run===epoch){if(reset)feed.replaceChildren();showError(e);more.hidden=false;more.textContent='Try again';}}
+ finally{if(run===epoch){loading=false;more.disabled=false;feed.setAttribute('aria-busy','false');}}
 }
 function preview(post,wrap,asTile=false){
  const media=el(post.media_type==='video'?'video':'img');
@@ -654,10 +654,12 @@ async function editProfile(){
   }catch(e){error.textContent=e.message||'Could not save your profile.';error.hidden=false;save.disabled=false;save.textContent='Save';}
  });
 }
+let profileRun=0;
 async function main(){
- profileSkeleton();
+ const run=++profileRun;profileSkeleton();
  try{
   await initialize({publicAccess:true,waitForAccount:false});
+  if(run!==profileRun)return;
   const params=new URLSearchParams(location.search);
   const username=params.get('username');const requested=params.get('id');
   if(requested){if(!UUID.test(requested))throw Error('Invalid profile link.');creatorId=requested;}
@@ -666,7 +668,12 @@ async function main(){
    creatorId=data.user_id;
   }else if(state.user)creatorId=state.user.id;
   else{emptyPage('Sign in to see your creator profile, or open a creator from Community.',true);return;}
-  await refreshProfile();setupEngine();buildPage();
- }catch(e){emptyPage(e.message||'Profile unavailable.',false,true);}
+  await refreshProfile();if(run!==profileRun)return;setupEngine();buildPage();
+ }catch(e){if(run===profileRun)emptyPage(e.message||'Profile unavailable.',false,true);}
 }
+let creatorOwner=state.user?.id||null;
+document.addEventListener('loox-user',()=>{
+ const next=state.user?.id||null;if(next===creatorOwner)return;
+ creatorOwner=next;epoch++;postMenuAbort.abort();main();
+});
 main();

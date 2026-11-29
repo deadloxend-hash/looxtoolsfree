@@ -1,6 +1,6 @@
 import {openSheet} from './workspace-sheet.js';
 import {state,auth,initialize} from './account.js?v=auth-20261127';
-import {element as e,action as a,result,rpc} from './community.js?v=ui-20261125';
+import {element as e,action as a,result,rpc} from './community.js?v=launch-ready-20261129';
 const root=document.getElementById('template-library'),workflow=location.pathname.endsWith('workflows.html');
 let kind=root.dataset.generatorKind||'image',category='',query='',offset=0,epoch=0;const selectedStyles=new Set();
 const search=e('input','loox-gallery-search');search.type='search';search.placeholder='Search Templates';search.setAttribute('aria-label','Search Templates');
@@ -158,15 +158,18 @@ function renderMasonry(){
 window.addEventListener('resize',()=>{
  if(masonryColumns&&masonryColumns!==columnCount())renderMasonry();
 });
-async function load(reset){const turn=++epoch;if(reset){offset=0;grid.replaceChildren();}notice.textContent='Loading templates…';more.hidden=true;try{if(kind==='saved'&&!state.user){notice.textContent='Sign in to view saved templates.';return;}
+notice.setAttribute('role','status');
+let readyPromise=null,filterWarning='';
+async function ensureReady(){if(!readyPromise)readyPromise=(async()=>{await initialize({publicAccess:true});const results=await Promise.allSettled([categories(),loadStyles()]);filterWarning=results.some(r=>r.status==='rejected')?'Some filters are temporarily unavailable.':'';})().catch(error=>{readyPromise=null;throw error;});return readyPromise;}
+async function load(reset){const turn=++epoch;if(reset){offset=0;grid.replaceChildren();}notice.textContent='Loading templates…';more.hidden=true;more.disabled=true;grid.setAttribute('aria-busy','true');try{await ensureReady();if(turn!==epoch)return;const owner=state.user?.id||null;if(kind==='saved'&&!state.user){notice.textContent='Sign in to view saved templates.';return;}
 if(!state.client)throw Error('Templates could not load. Please refresh to retry.');
 let q=state.client.from('loox_template_catalog').select('id,title,description,prompt,kind,category,style,styles,model_id,settings,media_path,author').eq('active',true).not('media_path','is',null).order('created_at',{ascending:false});
 if(kind!=='saved')q=q.eq('kind',kind);
 if(category)q=q.eq('category',category);if(selectedStyles.size)q=q.overlaps('styles',[...selectedStyles]);if(query)q=q.ilike('title','%'+query.replace(/[\\%_]/g,'')+'%');
 if(kind==='saved'){const saved=result(await state.client.from('loox_saved_templates').select('template_id').eq('user_id',state.user.id).limit(500));if(!saved.length){notice.textContent='No saved templates yet.';return;}q=q.in('id',saved.map(x=>x.template_id));}
-const rows=result(await q.range(offset,offset+19));if(turn!==epoch)return;
+const rows=result(await q.range(offset,offset+19));if(turn!==epoch||owner!==(state.user?.id||null))return;
  for(const t of rows)grid.append(card(t));
- offset+=rows.length;more.hidden=rows.length<20;
- notice.textContent=grid.querySelector('.loox-gallery-card')?'':'No templates yet. New creations will appear here soon.';
- renderMasonry();}catch(err){if(turn===epoch)notice.textContent=err.message;}}
-await initialize({publicAccess:true});await Promise.all([categories(),loadStyles()]).catch(err=>notice.textContent=err.message);await load(true);document.addEventListener('loox-user',()=>load(true));
+ offset+=rows.length;more.hidden=rows.length<20;more.textContent='Load more';
+ notice.textContent=grid.querySelector('.loox-gallery-card')?filterWarning:'No templates yet. New creations will appear here soon.'+(filterWarning?' '+filterWarning:'');
+ renderMasonry();}catch(err){if(turn===epoch){notice.textContent=err.name==='AbortError'||err.name==='TimeoutError'?'Templates took too long to load. Try again.':err.message||'Templates are temporarily unavailable. Try again.';more.hidden=false;more.textContent='Try again';}}finally{if(turn===epoch){more.disabled=false;grid.setAttribute('aria-busy','false');}}}
+document.addEventListener('loox-user',()=>load(true));await load(true);

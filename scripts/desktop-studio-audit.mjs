@@ -57,18 +57,26 @@ try{
   await page.goto(base+'ai-chat.html');await page.locator('body.loox-studio .ai-composer').waitFor();
   await page.locator('#loox-header-actions .loox-notification-bell').waitFor();
   await page.locator('#loox-header-actions .lx-profile-trigger').waitFor();
-  const assistant=await page.evaluate(()=>{const rect=s=>document.querySelector(s).getBoundingClientRect().toJSON();return {header:rect('header.lig-header'),search:rect('#loox-header-actions .loox-sitewide-search'),utilities:rect('#loox-header-actions .loox-mobile-app-trigger'),bell:rect('#loox-header-actions .loox-notification-bell'),extraMenus:document.querySelectorAll('.studio-menu-host').length,account:rect('#loox-header-actions .lx-profile-trigger'),thread:rect('.ai-thread'),composer:rect('.ai-composer-wrap'),form:rect('.ai-composer'),toolbar:rect('.loox-uc-agent-toolbar')};});
-  assert.equal(assistant.header.height,64);assert.ok(assistant.utilities.left>=assistant.search.right&&assistant.bell.left>=assistant.utilities.right);assert.ok(assistant.account.left>=assistant.bell.right&&assistant.account.left-assistant.bell.right<15,'Assistant bell must sit beside profile');assert.equal(assistant.extraMenus,0,'Duplicate Assistant menu must be absent');assert.ok(assistant.composer.bottom<=viewport.height+2);assert.ok(assistant.thread.bottom<=assistant.composer.top+2);assert.ok(Math.abs(assistant.toolbar.left-assistant.form.left)<3,'Assistant model must align with composer');
+  const assistant=await page.evaluate(()=>{const rect=s=>document.querySelector(s).getBoundingClientRect().toJSON();return {header:rect('header.lig-header'),search:rect('#loox-header-actions .loox-sitewide-search'),utilities:rect('#loox-header-actions .loox-mobile-app-trigger'),bell:rect('#loox-header-actions .loox-notification-bell'),extraMenus:document.querySelectorAll('.studio-menu-host').length,account:rect('#loox-header-actions .lx-profile-trigger'),thread:rect('.ai-thread'),composer:rect('.ai-composer-wrap'),form:rect('.ai-composer'),model:rect('#aiModelButton')};});
+  assert.equal(assistant.header.height,64);assert.ok(assistant.utilities.left>=assistant.search.right&&assistant.bell.left>=assistant.utilities.right);assert.ok(assistant.account.left>=assistant.bell.right&&assistant.account.left-assistant.bell.right<15,'Assistant bell must sit beside profile');assert.equal(assistant.extraMenus,0,'Duplicate Assistant menu must be absent');assert.ok(assistant.composer.bottom<=viewport.height+2);assert.ok(assistant.thread.bottom<=assistant.composer.top+2);assert.ok(assistant.model.width>0&&assistant.model.height>0,'Assistant model control must be visible');assert.ok(assistant.model.left>=assistant.form.left&&assistant.model.right<=assistant.form.right,'Assistant model belongs inside the composer');assert.ok(assistant.model.top>=assistant.form.top&&assistant.model.bottom<=assistant.form.bottom,'Assistant model must not overlap composer edges');assert.equal(await page.locator('.ai-composer-wrap>.loox-uc-agent-toolbar:visible').count(),0,'Legacy duplicate model toolbar must remain hidden');
   await page.screenshot({path:out+'/assistant-'+viewport.width+'.png'});
-  await page.goto(base+'upgrade.html');await page.locator('#lp-estimate-model option[value="kling_40"]').waitFor({state:'attached'});
-  const estimatorTrigger=page.locator('.lp-estimator .loox-dropdown-trigger').first();
-  await estimatorTrigger.click();
-  const popupId=await estimatorTrigger.getAttribute('aria-controls');
-  assert.ok(popupId,'Estimator must expose its controlled listbox');
-  await page.locator('#'+popupId).getByRole('option',{name:/Grok Imagine Video/}).click();
-  assert.equal(await page.locator('#lp-estimate-model').inputValue(),'grok_video');
-  assert.match(await page.locator('[data-plan="creator"] .lp-plan-estimates').innerText(),/10 × 5s videos/);
-  assert.equal(await page.getByRole('button',{name:/Yearly|Annual/}).count(),0);assert.match(await page.locator('[data-plan="creator"]').innerText(),/500 credits per month/);assert.match(await page.locator('[data-plan="creator"] .lp-plan-estimates').innerText(),/10 × 5s videos/);
+  await page.goto(base+'upgrade.html');await page.locator('.lp-plan[data-plan="business"]').waitFor();
+  assert.equal(await page.locator('.lp-plan').count(),4);
+  assert.equal(await page.locator('.lp-plan[data-preview="true"]').count(),3);
+  for(const [tier,credits,wan,veo] of [['creator','2,000','400','13'],['pro','6,000','1,200','40'],['business','15,000','3,000','100']]){
+   const card=page.locator('[data-plan="'+tier+'"]');
+   assert.equal(await card.locator('.lp-credit-number').innerText(),credits);
+   assert.match(await card.locator('.lp-capacity').innerText(),/Planning examples only/);
+   assert.match(await card.locator('.lp-capacity').innerText(),new RegExp('Up to '+wan+' videos'));
+   assert.match(await card.locator('.lp-capacity').innerText(),new RegExp('Up to '+veo+' videos'));
+   assert.match(await card.locator('.lp-capacity').innerText(),/Daily limits and local GPU availability/);
+   assert.equal(await card.locator('button').isEnabled(),false);
+   assert.equal(await card.locator('.lp-model-check').getAttribute('href'),'ai-image-landing.html#image-models');
+   assert.equal(await card.locator('.lp-plan-estimates').count(),0,'Unconfirmed preview must not masquerade as a live quote');
+  }
+  assert.equal(await page.getByRole('button',{name:/Yearly|Annual/}).count(),0);
+  assert.equal(await page.locator('#lp-buy-credits').isEnabled(),false);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Plan examples must fit the viewport');
   await page.screenshot({path:out+'/plans-'+viewport.width+'.png',fullPage:true});await page.close();
  }
  console.log('Desktop portrait visibility, header grouping, centered close controls, new models and plan estimates passed.');

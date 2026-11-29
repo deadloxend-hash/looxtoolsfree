@@ -11,6 +11,7 @@ import {extraTopics} from '../content/text-tool-topics.mjs';
 import {imageTopics,imageReferences,imageTools,existingGroups} from '../content/image-tool-definitions.mjs';
 import {textTools} from '../content/text-tool-definitions.mjs';
 import {operationGlyphs} from '../content/image-tool-icons.mjs';
+import {localizedGuideCopy} from '../content/localized-guide-copy.mjs';
 Object.assign(topics,extraTopics,imageTopics);
 const require=createRequire(import.meta.url),sharp=require('sharp');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -76,12 +77,13 @@ for(const [slug,t]of Object.entries(topics)){
  }
  for(const [i,l]of locales.entries()){
   const c=copy[l],name=t.names[i],privacy=t.kind==='cloud'?c.cloud:t.kind==='remote'?c.remote:c.local;
-  const steps=(l==='en'?data.steps:t.flows[i].map((s,n)=>[s,c.stepDetail[n],String(n+1).padStart(2,'0')]));
+  const localized=l==='en'?null:localizedGuideCopy(slug,t,l,def);
+  const steps=l==='en'?data.steps:localized.steps;
   const faq=l==='en'?[...(data.faq||[]),[c.q1,c.a1],[c.q3,c.a3]]:[[c.q1,c.a1],[c.q2,c.a2],[c.q3,c.a3]];
   const benefits=l==='en'?data.benefits:t.flows[i];
   const figure='<figure class="loox-figure"><img src="assets/tool-art/'+slug+'.webp" alt="'+esc(name+' — '+c.examples)+'" width="1000" height="625" loading="lazy"><figcaption>'+esc(c.caption)+'</figcaption></figure>';
-  const story=l==='en'?t.story:t.lead[i]+' '+c.stepDetail[0]+' '+c.stepDetail[1];
-  const detail=l==='en'?t.detail:c.stepDetail[2]+' '+c.stepDetail[3]+' '+privacy;
+  const story=l==='en'?t.story:localized.story;
+  const detail=l==='en'?t.detail:localized.detail;
   const html='<article class="loox-story" lang="'+l+'"><section class="loox-story-row" data-reveal>'+figure+'<div><span class="loox-eyebrow">'+c.learn+'</span><h2>'+esc(name)+'</h2><p>'+esc(t.lead[i])+'</p><p>'+esc(story)+'</p><a class="loox-story-link" href="#loox-how-to">'+c.how+' '+esc(name)+' ↓</a></div></section><section id="loox-how-to"><span class="loox-eyebrow">'+c.examples+'</span><h2>'+c.how+' '+esc(name)+'</h2><div class="loox-steps">'+steps.map(([title,body],n)=>'<article class="loox-step-card" data-reveal><span class="loox-step-count">0'+(n+1)+'</span><img src="assets/guides/steps/'+slug+'-'+(n+1)+'.svg" alt="'+esc(title)+'" width="520" height="230" loading="lazy"><h3>'+esc(title)+'</h3><p>'+esc(body)+'</p></article>').join('')+'</div></section><section class="loox-story-row reverse" data-reveal>'+figure+'<div><span class="loox-eyebrow">LOOX TOOLS</span><h2>'+esc(l==='en'?t.use:c.features)+'</h2><p>'+esc(detail)+'</p><ul class="loox-feature-list">'+benefits.map(b=>'<li>'+esc(b)+'</li>').join('')+'</ul>'+(l==='en'?'<p>'+esc(data.tips)+'</p>':'')+'</div></section><aside class="loox-trust-note"><span class="loox-eyebrow">'+(t.kind==='cloud'?'CLOUD':'LOCAL / NETWORK')+'</span><h2>'+c.privacy+'</h2><p>'+esc(l==='en'?data.privacy:privacy)+'</p><h3>'+c.safety+'</h3><p>'+c.safetyText+'</p></aside><section class="loox-faq-original"><span class="loox-eyebrow">LOOX HELP</span><h2>'+c.faq+'</h2>'+faq.map(([q,a])=>'<details><summary>'+esc(q)+'</summary><p>'+esc(a)+'</p></details>').join('')+'</section><section><span class="loox-eyebrow">'+c.related+'</span><h2>'+c.explore+'</h2><div class="loox-related-grid">'+Object.entries(topics).filter(([s])=>s!==slug).sort((a,b)=>(b[1].kind===t.kind)-(a[1].kind===t.kind)).slice(0,3).map(([s,other])=>'<a class="loox-related-card" href="'+(utility.has(s)?'toolbox.html?lang='+l+'#'+s:s+'.html?lang='+l)+'"><img src="assets/icons/'+s+'.svg" alt="" width="40" height="40">'+esc(other.names[i])+' ↗</a>').join('')+'</div></section></article>';
   write('assets/guides/'+l+'/'+slug+'.html',html);
   const schema={'@context':'https://schema.org','@type':'Article',headline:name+' — '+c.how,description:t.lead[i],inLanguage:l,author:{'@type':'Organization',name:'LOOX Tools'},publisher:{'@type':'Organization',name:'LOOX Tools'},image:root+'assets/tool-art/'+slug+'.webp',mainEntityOfPage:root+'learn/'+l+'/'+slug+'.html'};

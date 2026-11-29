@@ -78,7 +78,12 @@ try{for(const width of [360,390,768,1440]){
   });
   for(const route of ['ai-text-to-image.html','ai-video-generator.html','ai-chat.html']){
    await page.goto(root+route,{waitUntil:'domcontentloaded'});
-   await page.locator('body.loox-studio').waitFor({timeout:20000});
+   if(route==='ai-video-generator.html'){
+    await page.getByRole('heading',{name:'AI Video is coming soon',exact:true}).waitFor();
+    assert.equal(await page.locator('#lvg-generate,form.lig-compose-wrap').count(),0,'Coming Soon must not mount a video composer');checks++;
+    assert.equal(await page.locator('script[src*="loox-video-generator.js"]').count(),0,'Video generation must not initialize');checks++;
+   }else await page.locator('body.loox-studio').waitFor({timeout:20000});
+   await page.locator('.loox-sitewide-burger').waitFor({state:'visible'});
    assert.equal(await page.locator('button.lx-buy-credits,button.studio-budget-link').count(),0,'Unexpected Buy Credits button in '+route+' at '+width);checks++;
    const dock=page.locator('body > button.loox-sitewide-dock-toggle');
    assert.equal(await page.locator('.studio-menu-host').count(),0,'Duplicate workspace menu must not be mounted in '+route);checks++;
