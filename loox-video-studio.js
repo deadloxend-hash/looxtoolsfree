@@ -305,10 +305,14 @@ function split(){
 }
 $('split').onclick=split;
 function renderTimeline(){
- const root=$('tracks'),scroll=root.scrollLeft,top=root.scrollTop,width=Math.max(root.clientWidth-150,(total()+5)*pixelsPerSecond,600);
+ const root=$('tracks'),scroll=root.scrollLeft,top=root.scrollTop,mobile=matchMedia('(max-width:900px)').matches,gutter=mobile?64:150,width=Math.max(root.clientWidth-gutter,(total()+5)*pixelsPerSecond,mobile?300:600);
+ document.body.classList.toggle('video-has-clips',clips.length>0);
+ document.body.classList.toggle('video-clip-selected',selected!==null);
+ document.dispatchEvent(new CustomEvent('loox:video-selection',{detail:{selected:selected!==null}}));
  clips.forEach(c=>{if(!tracks.some(t=>t.id===c.layer))tracks.push({id:c.layer,name:'Layer '+c.layer,kind:c.kind==='audio'?'audio':'video'})});
- root.innerHTML='';root.style.setProperty('--timeline-width',(width+150)+'px');
- tracks.slice().sort((a,b)=>(a.kind==='audio')-(b.kind==='audio')||b.id-a.id).forEach(t=>{
+ root.innerHTML='';root.style.setProperty('--timeline-width',(width+gutter)+'px');
+ tracks.slice().sort((a,b)=>mobile?(a.id===0?-1:b.id===0?1:(a.kind==='audio')-(b.kind==='audio')||b.id-a.id):(a.kind==='audio')-(b.kind==='audio')||b.id-a.id).forEach(t=>{
+  if(mobile&&!document.body.classList.contains('video-all-tracks')&&!clips.some(c=>c.layer===t.id)&&(t.id!==0||clips.length>0)&&t.id<8)return;
   const state=trackState(t.id),row=document.createElement('div');row.className='studio-track';row.dataset.track=t.id;
   const label=document.createElement('div');label.className='studio-track-label';label.textContent=t.name;
   const buttons=document.createElement('div');buttons.className='track-buttons';
@@ -327,7 +331,7 @@ function renderTimeline(){
     bar.insertAdjacentHTML('beforeend','<svg class="volume-line" viewBox="0 0 100 40" preserveAspectRatio="none"><polyline fill="none" stroke="#fdd68f" stroke-width="1" points="'+points.map(k=>(k.t/c.duration*100)+','+(38-k.v*17)).join(' ')+'"/></svg>')
    }
    let action=null;
-   bar.onpointerdown=e=>{if(e.button!==0||exporting)return;e.stopPropagation();pause();selected=c.id;root.querySelectorAll('[data-clip]').forEach(el=>el.classList.toggle('active',Number(el.dataset.clip)===c.id));showLayers();showProperties();if(state.locked)return status('Track is locked.');snap();action={x:e.clientX,start:c.start,duration:c.duration,trim:c.trimStart,edge:e.target.dataset.edge};bar.setPointerCapture(e.pointerId)};
+   bar.onpointerdown=e=>{if(e.button!==0||exporting)return;e.stopPropagation();pause();selected=c.id;root.querySelectorAll('[data-clip]').forEach(el=>el.classList.toggle('active',Number(el.dataset.clip)===c.id));showLayers();showProperties();document.body.classList.add('video-clip-selected');document.dispatchEvent(new CustomEvent('loox:video-selection',{detail:{selected:true}}));if(state.locked)return status('Track is locked.');snap();action={x:e.clientX,start:c.start,duration:c.duration,trim:c.trimStart,edge:e.target.dataset.edge};bar.setPointerCapture(e.pointerId)};
    bar.onpointermove=e=>{if(!action)return;const d=(e.clientX-action.x)/pixelsPerSecond,rate=c.rate||1;
     if(action.edge==='right')c.duration=clamp(action.duration+d,1/Number($('fps').value),c.media&&c.kind!=='image'?(c.sourceDuration-c.trimStart)/rate:36000);
     else if(action.edge==='left'){const delta=clamp(d,-Math.min(action.start,action.trim/rate),action.duration-.04);c.start=action.start+delta;c.trimStart=action.trim+delta*rate;c.duration=action.duration-delta}
@@ -606,8 +610,8 @@ function queueAssetPreview(asset){if(assetPreviews.has(asset.assetId))return;con
  if(mediaLibrary.some(a=>a.assetId===asset.assetId)){showMediaBin();if(!playing&&!exporting)renderTimeline()}
  }).catch(()=>{});
 }
-function adaptTimeline(){const mobile=matchMedia('(max-width:700px)').matches,workspace=document.querySelector('.studio-workspace'),timeline=document.querySelector('.studio-timeline');if(mobile)workspace.append(timeline);else workspace.after(timeline)}
-matchMedia('(max-width:700px)').addEventListener('change',adaptTimeline);adaptTimeline();
+function adaptTimeline(){const mobile=matchMedia('(max-width:900px)').matches,workspace=document.querySelector('.studio-workspace'),timeline=document.querySelector('.studio-timeline');if(mobile)workspace.append(timeline);else workspace.after(timeline)}
+matchMedia('(max-width:900px)').addEventListener('change',()=>{adaptTimeline();renderTimeline()});adaptTimeline();
 
 let projectId=crypto.randomUUID(),projectDirty=false,loadingProject=false,saveRevision=0;
 function dbRequest(mode,action){return new Promise((resolve,reject)=>{if(!projectDB)return reject(new Error('Local project storage unavailable'));const tx=projectDB.transaction('projects',mode);let result;const r=action(tx.objectStore('projects'));if(r)r.onsuccess=()=>result=r.result;tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Save interrupted'))})}
@@ -653,6 +657,7 @@ $('toggleInspector').onclick=()=>document.body.classList.toggle('hide-video-insp
 $('safeZones').onchange=renderPreview;
 document.addEventListener('keydown',e=>{if(/input|textarea|select/i.test(e.target.tagName)||exporting)return;if(e.ctrlKey||e.metaKey){if(e.key.toLowerCase()==='c'||e.key.toLowerCase()==='x'){const c=getSelected();if(!c)return;e.preventDefault();clipboard=Core.clone(c);if(e.key.toLowerCase()==='x')removeSelected()}if(e.key.toLowerCase()==='v'&&clipboard){e.preventDefault();if(trackState(clipboard.layer).locked)return;snap();const c={...Core.clone(clipboard),id:nextId++,start:playhead};if(c.url)c.media=createMedia(c.kind,c.url);clips.push(c);selected=c.id;refresh()}if(e.key.toLowerCase()==='s'){e.preventDefault();saveProject()}}else if(e.key.toLowerCase()==='b')split();else if(e.key.toLowerCase()==='i')$('addMarker').click()});
 
+document.addEventListener('loox:video-tracks',renderTimeline);
 showLayers();showProperties();renderTimeline();setTab('video');status('Ready. Import video, image or audio, or paste/drag media into the editor.');
 })();
 
