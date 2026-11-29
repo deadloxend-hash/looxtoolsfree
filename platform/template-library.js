@@ -160,7 +160,7 @@ window.addEventListener('resize',()=>{
 });
 notice.setAttribute('role','status');
 let readyPromise=null,filterWarning='';
-async function ensureReady(){if(!readyPromise)readyPromise=(async()=>{await initialize({publicAccess:true});const results=await Promise.allSettled([categories(),loadStyles()]);filterWarning=results.some(r=>r.status==='rejected')?'Some filters are temporarily unavailable.':'';})().catch(error=>{readyPromise=null;throw error;});return readyPromise;}
+async function ensureReady(){if(!readyPromise)readyPromise=(async()=>{await initialize({publicAccess:true});if(!state.client)throw Error('Templates are temporarily unavailable. Try again.');const results=await Promise.allSettled([categories(),loadStyles()]);filterWarning=results.some(r=>r.status==='rejected')?'Some filters are temporarily unavailable.':'';})().catch(error=>{readyPromise=null;throw error;});return readyPromise;}
 async function load(reset){const turn=++epoch;if(reset){offset=0;grid.replaceChildren();}notice.textContent='Loading templates…';more.hidden=true;more.disabled=true;grid.setAttribute('aria-busy','true');try{await ensureReady();if(turn!==epoch)return;const owner=state.user?.id||null;if(kind==='saved'&&!state.user){notice.textContent='Sign in to view saved templates.';return;}
 if(!state.client)throw Error('Templates could not load. Please refresh to retry.');
 let q=state.client.from('loox_template_catalog').select('id,title,description,prompt,kind,category,style,styles,model_id,settings,media_path,author').eq('active',true).not('media_path','is',null).order('created_at',{ascending:false});

@@ -13,7 +13,8 @@ export const state={user:null,config:{models:[],videoModels:[]},account:null,cli
   return ()=>q;
  }});return q;}
 }};
-export async function initialize(){window.__initializeCalls=(window.__initializeCalls||0)+1;if(window.__failInitialize){window.__failInitialize=false;throw Error('Account service temporarily unavailable');}return state;}
+const fixtureClient=state.client;
+export async function initialize(){state.client=fixtureClient;if(window.__returnNoClient){window.__returnNoClient=false;state.client=null;return state;}window.__initializeCalls=(window.__initializeCalls||0)+1;if(window.__failInitialize){window.__failInitialize=false;throw Error('Account service temporarily unavailable');}return state;}
 export function auth(){} export async function refresh(){} export async function signOut(){}
 export async function api(){return {items:[]};} export async function config(){return {auth:false,billing:false,models:[],videoModels:[]};}
 `;
@@ -59,6 +60,10 @@ try{
    const p=await c.newPage();await p.goto(root+'creator.html?id='+creator);await p.getByRole('button',{name:'Try again',exact:true}).click();
    await p.getByRole('heading',{name:'No posts yet',exact:true}).waitFor();assert.equal(feedCalls,2);checks++;
    assert.equal(await p.getByRole('button',{name:'Edit profile',exact:true}).count(),0,'Visitors must not get owner actions');checks++;await c.close();}
+ }
+ {const c=await context(390),p=await c.newPage();await p.addInitScript(()=>{window.__returnNoClient=true;});
+  await p.goto(root+'templates.html');await p.getByRole('button',{name:'Try again',exact:true}).click();
+  await p.getByText('No templates yet. New creations will appear here soon.',{exact:true}).waitFor();checks++;await c.close();
  }
  {const c=await context(390);let reads=0;
   await c.route('https://loox-profile-api.looxai-studio.workers.dev/v1/**',r=>{if(new URL(r.request().url()).pathname.endsWith('/feed'))reads++;return r.fulfill({status:404,headers:{'Access-Control-Allow-Origin':'*'},json:{error:'Creator profile is private or unavailable.'}});});
