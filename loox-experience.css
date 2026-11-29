@@ -746,3 +746,7 @@ body.experience-shell.loox-home-rail.rail-hidden > .loox-rail{
 /* LOOX Obsidian Blue: sitewide semantic palette (colors only; no layout changes). */
 :root{color-scheme:dark;--loox-obsidian-bg:#080d16;--loox-obsidian-card:#142033;--loox-obsidian-raised:#20314a;--loox-obsidian-border:#2a405c;--loox-obsidian-primary:#3b82f6;--loox-obsidian-cyan:#22d3ee;--loox-obsidian-text:#f1f5f9;--loox-obsidian-muted:#9bb3d1;--lx-bg:#080d16;--lx-card:#142033;--lx-border:#2a405c;--lx-text:#f1f5f9;--lx-muted:#9bb3d1;--lx-accent:#3b82f6;--lx-mint:#22d3ee}
 html{background-color:#080d16}::selection{background:#2563eb88;color:#fff}
+
+/* Standalone tool guides use a primary heading with the existing story scale. */
+.loox-story h1{color:var(--lx-text);letter-spacing:-.035em;line-height:1.18;font-family:system-ui,sans-serif;font-size:clamp(25px,3.2vw,42px);margin:12px 0 20px;font-weight:750}
+@media(max-width:767px){.loox-story h1{font-size:27px}}

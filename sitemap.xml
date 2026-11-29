@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/</loc><lastmod>2026-11-28</lastmod></url>
+  <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/</loc></url>
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/about.html</loc></url>
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/add-text-to-image.html</loc></url>
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/ai-image-landing.html</loc></url>
-  <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/ai-media-tools.html</loc></url>
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/all-ai-tools.html</loc></url>
+  <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/all-audio-tools.html</loc></url>
+  <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/all-developer-tools.html</loc></url>
+  <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/all-everyday-utilities.html</loc></url>
+  <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/all-file-conversion-tools.html</loc></url>
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/all-image-tools.html</loc></url>
+  <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/all-pdf-tools.html</loc></url>
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/all-text-tools.html</loc></url>
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/all-video-tools.html</loc></url>
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/aspect-ratio-cropper.html</loc></url>
@@ -24,7 +28,6 @@
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/color-extractor.html</loc></url>
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/color-grading.html</loc></url>
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/community.html</loc></url>
-  <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/company.html</loc></url>
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/compress-100kb.html</loc></url>
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/compress-200kb.html</loc></url>
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/compress-20kb.html</loc></url>
@@ -469,7 +472,6 @@
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/split-text.html</loc></url>
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/strip-html.html</loc></url>
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/strong-passwords.html</loc></url>
-  <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/support.html</loc></url>
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/svg-to-png.html</loc></url>
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/templates.html</loc></url>
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/terms.html</loc></url>
@@ -483,6 +485,7 @@
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/url-extractor.html</loc></url>
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/usernames.html</loc></url>
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/video-animation-tools.html</loc></url>
+  <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/video-editor-guide.html</loc></url>
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/video-editor.html</loc></url>
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/vignette-focus.html</loc></url>
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/watermark-branding-tools.html</loc></url>
@@ -493,9 +496,4 @@
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/whatsapp-dp.html</loc></url>
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/word-counter.html</loc></url>
   <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/youtube-thumbnail-maker.html</loc></url>
-  <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/all-pdf-tools.html</loc><lastmod>2026-11-26</lastmod></url>
-  <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/all-audio-tools.html</loc><lastmod>2026-11-26</lastmod></url>
-  <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/all-file-conversion-tools.html</loc><lastmod>2026-11-26</lastmod></url>
-  <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/all-developer-tools.html</loc><lastmod>2026-11-26</lastmod></url>
-  <url><loc>https://deadloxend-hash.github.io/looxtoolsfree/all-everyday-utilities.html</loc><lastmod>2026-11-26</lastmod></url>
 </urlset>

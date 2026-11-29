@@ -1,0 +1,14 @@
+name: Search indexing readiness
+on:
+  push:
+    paths: ['**/*.html', 'sitemap.xml', 'robots.txt', 'docs/launch-indexing.json', 'scripts/*seo*.py', '.github/workflows/seo-readiness.yml']
+  pull_request:
+    paths: ['**/*.html', 'sitemap.xml', 'robots.txt', 'docs/launch-indexing.json', 'scripts/*seo*.py', '.github/workflows/seo-readiness.yml']
+permissions:
+  contents: read
+jobs:
+  public-pages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: python3 scripts/seo-readiness-audit.py
