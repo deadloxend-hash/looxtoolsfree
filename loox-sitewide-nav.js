@@ -234,10 +234,10 @@
   native.prepend(burger);
   native.append(creditDock,actions);
  }else{inner.classList.add('loox-navigation-header');inner.id='loox-navigation-bar';}
- if(!document.querySelector('link[href*="navigation-layout.css"]')){
-  const layoutStyle=el('link');layoutStyle.rel='stylesheet';
-  layoutStyle.href=url('platform/navigation-layout.css?v=nav-20261127-1');document.head.append(layoutStyle);
- }
+ const layoutStyle=document.querySelector('link[href*="navigation-layout.css"]')||el('link');
+ layoutStyle.rel='stylesheet';
+ layoutStyle.href=url('platform/navigation-layout.css?v=layout-20261129');
+ if(!layoutStyle.isConnected)document.head.append(layoutStyle);
  // Lock the DOCUMENT scroll root as well as body. On mobile, setting only
  // body overflow:hidden allows scroll chaining and visual viewport drift.
  // Preserve exact pre-existing inline styles and the page's scroll position.

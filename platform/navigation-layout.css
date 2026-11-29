@@ -66,3 +66,29 @@ html body #loox-sidebar-edge-handle{display:none!important}
 
 /* Standalone Settings keeps its own scrolling content below navigation. */
 html body.settings-v2.loox-sitewide-active .s2-workspace{height:calc(100dvh - 64px);min-height:0}
+
+/* The wallet travels with the action controls in both shared and studio headers. */
+@media(min-width:791px){
+ html body #loox-navigation-bar:has(>.loox-sitewide-credit-dock)>.loox-sitewide-credit-dock{margin-left:auto!important;flex:0 0 auto!important}
+ html body #loox-navigation-bar:has(>.loox-sitewide-credit-dock)>#loox-header-actions{margin-left:0!important}
+}
+html body #loox-navigation-bar .loox-sitewide-credit-bundle{
+ display:flex;align-items:center;gap:0;height:35px;background:#142033;border:1px solid #2a405c;
+ border-radius:12px;overflow:hidden;color:#f1f5f9;box-sizing:border-box;
+}
+html body #loox-navigation-bar .loox-sitewide-credit-bundle .lx-credit-chip{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ height:33px!important;min-height:33px!important;width:auto!important;min-width:48px!important;
+ margin:0!important;padding:0 8px!important;background:transparent!important;border:0!important;
+ border-radius:0!important;box-shadow:none!important;gap:4px!important;font:700 11px/1 system-ui!important;
+}
+html body #loox-navigation-bar .loox-sitewide-credit-bundle :is(.lx-credit-label,.lx-credit-divider){display:none!important}
+html body #loox-navigation-bar .loox-sitewide-credit-bundle .lx-credit-chip::before{content:'✦';color:#a6ccff;font-size:12px}
+html body #loox-navigation-bar .loox-sitewide-credit-bundle .lx-credit-value{font:750 12px/1 system-ui!important;color:#fff!important}
+html body #loox-navigation-bar .loox-sitewide-credit-bundle .lx-upgrade{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:auto!important;height:29px!important;min-height:29px!important;margin:2px 3px 2px 0!important;
+ padding:5px 9px!important;border:0!important;border-radius:9px!important;
+ background:linear-gradient(110deg,#60a5fa,#3b82f6)!important;color:#fff!important;
+ box-shadow:none!important;font:750 11px/1 system-ui!important;transform:none!important;
+}

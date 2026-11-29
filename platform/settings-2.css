@@ -37,3 +37,15 @@ body[data-settings-page]:not(.settings-v2) > header,body[data-settings-page]:not
 body[data-settings-page]{background:#080d16;color:#e6edf7}
 #loox-settings-startup{padding:32px;font:16px system-ui;text-align:center}
 #loox-settings-startup a{color:#93baff}
+
+/* Fit Settings into the available viewport; only its panels scroll. */
+html:has(>body.settings-v2[data-settings-page]){height:100%;overflow:hidden}
+html body.settings-v2[data-settings-page]{--s2-navigation-space:0px;height:100dvh;min-height:0;margin:0;overflow:hidden!important}
+html body.settings-v2[data-settings-page].loox-sitewide-active{--s2-navigation-space:64px}
+html body.settings-v2[data-settings-page]>main.lp-main{
+ display:flex;flex-direction:column;width:100%!important;max-width:1328px!important;
+ height:calc(100dvh - var(--s2-navigation-space))!important;min-height:0;
+ margin:0 auto!important;padding:24px!important;box-sizing:border-box;
+}
+html body.settings-v2[data-settings-page] .s2-workspace{flex:1 1 auto;width:100%;height:100%!important;min-height:0;max-height:100%}
+@media(max-width:700px){html body.settings-v2[data-settings-page]>main.lp-main{padding:0!important;max-width:none!important}}
