@@ -12,7 +12,7 @@ const pages=[
  'collections.html','account.html','all-ai-tools.html',
  'design-studio.html','photo-editor.html','video-editor.html',
  'bg-remove.html','image-resizer.html','pricing.html','help.html',
- 'settings.html','toolbox.html'
+ 'settings.html','support.html','toolbox.html'
 ];
 const widths=[
  {name:'phone-320',width:320,height:740},
