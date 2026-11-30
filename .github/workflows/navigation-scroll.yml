@@ -1,0 +1,22 @@
+name: Scrolled navigation regression
+on:
+  push:
+    paths: ['loox-sitewide-nav.js', 'platform/navigation-layout.css', 'platform/sidebar*', 'scripts/navigation-scroll-audit.mjs', '.github/workflows/navigation-scroll.yml']
+  pull_request:
+    paths: ['loox-sitewide-nav.js', 'platform/navigation-layout.css', 'platform/sidebar*', 'scripts/navigation-scroll-audit.mjs', '.github/workflows/navigation-scroll.yml']
+permissions:
+  contents: read
+jobs:
+  scroll-and-menu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+      - name: Check scrolled header, drawer and restored position
+        run: |
+          python3 -m http.server 8772 --bind 127.0.0.1 >/tmp/loox-scroll-server.log 2>&1 &
+          node scripts/navigation-scroll-audit.mjs

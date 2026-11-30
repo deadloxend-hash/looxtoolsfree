@@ -251,8 +251,22 @@
   }));
   const y=window.scrollY||html.scrollTop||body.scrollTop||0;
   const x=window.scrollX||html.scrollLeft||body.scrollLeft||0;
+  const header=[...body.children].find(n=>['loox-sitewide-header','loox-navigation-bar'].includes(n.id)&&n.getClientRects().length);
+  const headerProps=['position','top','left','right','width','max-width','margin-left','transition','z-index'];
+  const headerStyles=header?save(header,headerProps):null;
+  let headerSpace=null;
+  // Moving a scrolled body to top:-scrollY moves a sticky header with it.
+  // Pin the visible navigation to the viewport and retain its flow height.
+  if(header&&getComputedStyle(header).position!=='fixed'){
+   headerSpace=document.createElement('div');
+   headerSpace.setAttribute('data-loox-header-placeholder','');
+   headerSpace.setAttribute('aria-hidden','true');
+   headerSpace.style.cssText='height:'+header.getBoundingClientRect().height+'px;flex:none;pointer-events:none';
+   header.after(headerSpace);
+   for(const [name,value] of Object.entries({position:'fixed',top:'0px',left:'0px',right:'0px',width:'100%', 'max-width':'none','margin-left':'0px',transition:'none','z-index':'10050'}))header.style.setProperty(name,value,'important');
+  }
   appsScrollLock={
-   x,y,
+   x,y,header,headerStyles,headerSpace,
    htmlStyles:save(html,['overflow','overscroll-behavior']),
    bodyStyles:save(body,props)
   };
@@ -271,7 +285,7 @@
  };
  const unlockAppsScroll=()=>{
   if(!appsScrollLock)return;
-  const {x,y,htmlStyles,bodyStyles}=appsScrollLock;
+  const {x,y,htmlStyles,bodyStyles,header,headerStyles,headerSpace}=appsScrollLock;
   appsScrollLock=null;
   const restore=(element,styles)=>{
    for(const {name,value,priority} of styles){
@@ -281,6 +295,11 @@
   };
   restore(document.body,bodyStyles);
   restore(document.documentElement,htmlStyles);
+  if(header){
+   restore(header,headerStyles);
+   header.toggleAttribute('data-loox-sidebar-header-flow',getComputedStyle(header).position!=='fixed');
+  }
+  headerSpace?.remove();
   document.documentElement.classList.remove('loox-apps-scroll-locked');
   // Restore the exact spot, even after an animated close or a swipe-dismiss.
   const root=document.documentElement;
