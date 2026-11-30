@@ -27,7 +27,11 @@ try{
   assert.equal(await page.locator('.photo-gesture-preview').isVisible(),true,'Move shows live pixels');
   await touch('touchMove',[a]);const back=await selected();assert.ok(Math.abs(back.y-r.y)<2,'Move back to the starting point updates preview');await touch('touchMove',[b]);
   await touch('touchEnd',[]);assert.ok(await pixels()>.75,'Moved image stays visible');
-  await page.locator('#undo').click();await idle(page);assert.ok(await pixels()>.99,'Undo restores original photo');
+  // Previously clipped source pixels must appear during the next drag, before release.
+  a=point(r,.45,.55);b=point(r,.45,.45);await touch('touchStart',[a]);await touch('touchMove',[b]);
+  const coverage=await page.locator('.photo-gesture-preview').evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>0)n++;return n/(c.width*c.height)});
+  assert.ok(coverage>.99,'Returning moved photo restores clipped pixels in live preview');await touch('touchEnd',[]);
+  await page.locator('#undo').click();await idle(page);await page.locator('#undo').click();await idle(page);assert.ok(await pixels()>.99,'Undo restores original photo');
   r=await canvas();await page.mouse.click(...Object.values(point(r)));
   // Native handle capture, including live image preview before release.
   const handle=page.locator('[data-photo-handle="se"]'),h=await handle.boundingBox();assert.ok(h,'Photo resize handle must be visible');

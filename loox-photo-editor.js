@@ -634,16 +634,27 @@ function positionGestureCanvas(){
 function prepareGesturePreview(){
  if(!base||!selectedPhoto)return;
  ++renderToken;
- const currentBase=base,currentMask=mask;
+ const currentBase=base,currentMask=mask,currentCache=baseCache;
  try{
   if(selectedPhoto.kind==='base'){
    const currentRect=selectedPhotoRect();
    const hasTop=overlays.some(o=>o.visible!==false)||frame.style!=='none';
-   const moving=hasTop?compose({toLayer:0,drawFrame:false}):(lastRenderedComposite||currentBase);
+   let moving,sourceRect=currentRect;
+   if(photoTransformSource&&photoTransformMask&&photoTransformSourceRect){
+    // The displayed canvas clips off-canvas pixels. Preview from the retained
+    // original so dragging back or enlarging does not reveal holes until release.
+    const scale=Math.min(1,1000/Math.max(photoTransformSource.width,photoTransformSource.height));
+    base=makeCanvas(Math.max(1,Math.round(photoTransformSource.width*scale)),Math.max(1,Math.round(photoTransformSource.height*scale)));
+    base.getContext('2d').drawImage(photoTransformSource,0,0,base.width,base.height);
+    mask=makeCanvas(base.width,base.height);mask.getContext('2d').drawImage(photoTransformMask,0,0,mask.width,mask.height);
+    const sx=base.width/photoTransformSource.width,sy=base.height/photoTransformSource.height,r=photoTransformSourceRect;
+    moving=processedBase();sourceRect={x:r.x*sx,y:r.y*sy,w:r.w*sx,h:r.h*sy};
+    base=currentBase;mask=currentMask;baseCache=currentCache;
+   }else moving=hasTop?compose({toLayer:0,drawFrame:false}):(lastRenderedComposite||currentBase);
    // The cached final render already includes the current tone settings.
    // Only create a separate overlay layer if the design actually has one.
    const top=hasTop?compose({skipBase:true}):null;
-   gesturePreview={kind:'base',moving,top,sourceRect:currentRect};
+   gesturePreview={kind:'base',moving,top,sourceRect};
   }else{
    const index=selectedPhoto.index,o=overlays[index];
    if(!o||o.type!=='image')return;
@@ -658,7 +669,7 @@ function prepareGesturePreview(){
   canvas.style.opacity='0';
   paintGesturePreview(selectedPhotoRect());
  }catch(err){console.warn('Gesture preview unavailable',err);hideGesturePreview();gesturePreview=null}
- finally{base=currentBase;mask=currentMask}
+ finally{base=currentBase;mask=currentMask;baseCache=currentCache}
 }
 function paintGesturePreview(rect){
  const p=gesturePreview;if(!p||!base||!rect)return;
