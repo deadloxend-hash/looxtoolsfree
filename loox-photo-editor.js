@@ -60,7 +60,7 @@ function saveHistory(){
 function historyBytes(){const seen=new Set();let bytes=0;const count=c=>{if(c&&typeof c.getContext==='function'&&!seen.has(c)){seen.add(c);bytes+=c.width*c.height*4}};for(const state of [...history,...future]){count(state.base);count(state.mask);count(state.photoTransformSource);count(state.photoTransformMask);count(state.resizeAnchor?.base);count(state.resizeAnchor?.mask);for(const o of state.overlays){count(o.image);count(o.blurMask)}}return bytes}
 function markDirty(){dirty=true;documentVersion++;scheduleAutosave()}
 
-function restore(s){finishCropDrag(null,true);canvasBackground=s.canvasBackground?{...s.canvasBackground}:null;resizeBackground=s.resizeBackground||canvasBackground?.color||'#ffffff';base=s.base;mask=clone(s.mask);filterAmount=s.filterAmount??1;values={...s.values};preset=s.preset;frame={...(s.frame||{style:'none',color:'#ffffff',width:20})};overlays=(s.overlays||[]).map(cloneOverlay);selectedOverlay=Math.min(s.selectedOverlay??-1,overlays.length-1);selectedTextIndex=-1;resizeAnchor=s.resizeAnchor||null;resizePlacement=s.resizePlacement?{...s.resizePlacement}:null;resizeLast=s.resizeLast||null;photoBounds=s.photoBounds?{...s.photoBounds}:null;photoTransformSource=s.photoTransformSource||null;photoTransformMask=s.photoTransformMask||null;photoTransformSourceRect=s.photoTransformSourceRect?{...s.photoTransformSourceRect}:null;selectedPhoto=null;photoResizeDrag=null;crop=null;cropTarget='canvas';cropIndex=-1;markDirty();syncCanvas();render();showPanel();updateHistory()}
+function restore(s){cancelPhotoInteraction();finishCropDrag(null,true);canvasBackground=s.canvasBackground?{...s.canvasBackground}:null;resizeBackground=s.resizeBackground||canvasBackground?.color||'#ffffff';base=s.base;mask=clone(s.mask);filterAmount=s.filterAmount??1;values={...s.values};preset=s.preset;frame={...(s.frame||{style:'none',color:'#ffffff',width:20})};overlays=(s.overlays||[]).map(cloneOverlay);selectedOverlay=Math.min(s.selectedOverlay??-1,overlays.length-1);selectedTextIndex=-1;resizeAnchor=s.resizeAnchor||null;resizePlacement=s.resizePlacement?{...s.resizePlacement}:null;resizeLast=s.resizeLast||null;photoBounds=s.photoBounds?{...s.photoBounds}:null;photoTransformSource=s.photoTransformSource||null;photoTransformMask=s.photoTransformMask||null;photoTransformSourceRect=s.photoTransformSourceRect?{...s.photoTransformSourceRect}:null;selectedPhoto=null;photoResizeDrag=null;crop=null;cropTarget='canvas';cropIndex=-1;markDirty();syncCanvas();render();showPanel();updateHistory()}
 function updateHistory(){$('undo').disabled=!history.length;$('redo').disabled=!future.length}
 function undo(){if(filterSession)finishFilters(false);if(!history.length||!base)return;closeInlineTextEditor();future.push(snapshot());restore(history.pop())}
 function redo(){if(filterSession)finishFilters(false);if(!future.length||!base)return;closeInlineTextEditor();history.push(snapshot());restore(future.pop())}
@@ -340,7 +340,7 @@ function render(){if(!base)return;if(dirty){$('saveState').textContent=autosaveE
  }catch(e){hideGesturePreview();console.error(e);setStatus('Rendering failed — try a smaller image.')}
 })}
 function syncCanvas(){sliderPreviewActive=false;quickPreviewBase=null;quickPreviewPixels=null;quickPreviewTone=null;hideGesturePreview();lastRenderedComposite=null;canvas.width=base.width;canvas.height=base.height;$('dimensions').textContent=base.width+' × '+base.height;$('empty').hidden=true;$('empty').style.display='none';canvas.style.display='block';layoutCanvas()}
-function layoutCanvas(){if(!base)return;const vp=$('dropzone'),maxW=Math.max(1,vp.clientWidth-36),maxH=Math.max(1,vp.clientHeight-36);fitScale=Math.min(maxW/base.width,maxH/base.height);const s=fitScale*zoom;canvas.style.width=Math.max(1,Math.round(base.width*s))+'px';canvas.style.height=Math.max(1,Math.round(base.height*s))+'px';$('zoomLabel').textContent=Math.round(s*100)+'%';positionCanvasBackdrop();positionCrop();positionPhotoSelection(photoGesture?.last||photoResizeDrag?.next||undefined);positionTextSelection(activeTextGesture?.next&&textLayerBounds({...overlays[activeTextGesture.index],...activeTextGesture.next}));positionInlineTextEditor();positionGrid()}
+function layoutCanvas(){if(!base)return;const vp=$('dropzone'),maxW=Math.max(1,vp.clientWidth-36),maxH=Math.max(1,vp.clientHeight-36);fitScale=Math.min(maxW/base.width,maxH/base.height);const s=fitScale*zoom;canvas.style.width=Math.max(1,Math.round(base.width*s))+'px';canvas.style.height=Math.max(1,Math.round(base.height*s))+'px';$('zoomLabel').textContent=Math.round(s*100)+'%';positionCanvasBackdrop();positionCrop();positionPhotoSelection(photoGesture?.last||photoResizeDrag?.next||undefined);positionTextSelection(activeTextGesture?.next&&textLayerBounds({...overlays[activeTextGesture.index],...activeTextGesture.next}));positionInlineTextEditor();positionGrid();const interaction=photoGesture||photoResizeDrag;if(interaction&&!photoLayoutMatches(interaction.layout))cancelPhotoInteraction()}
 const floatingCropCancel=$('cropCancelFloating'),floatingCropApply=$('cropApplyFloating');
 const photoCropActions=document.createElement('div');photoCropActions.className='photo-crop-actions';photoCropActions.setAttribute('aria-label','Crop actions');document.querySelector('.stage-head').append(photoCropActions);photoCropActions.append(floatingCropCancel,floatingCropApply);
 function positionCropActions(){const visible=!!(crop&&base);floatingCropCancel.hidden=!visible;floatingCropApply.hidden=!visible;photoCropActions.hidden=!visible}
@@ -399,7 +399,8 @@ function fitPhotoRect(r){
  const minW=Math.min(12,base.width),minH=Math.min(12,base.height);
  // The photo can extend beyond the canvas when enlarged, but keep a visible area to grab.
  const w=clamp(Math.round(r.w),minW,base.width*4),h=clamp(Math.round(r.h),minH,base.height*4);
- const visibleX=Math.min(24,base.width*.08),visibleY=Math.min(24,base.height*.08);
+ const display=canvas.getBoundingClientRect();
+ const visibleX=Math.min(w/2,32*base.width/Math.max(1,display.width)),visibleY=Math.min(h/2,32*base.height/Math.max(1,display.height));
  const x=clamp(Math.round(r.x),visibleX-w,base.width-visibleX);
  const y=clamp(Math.round(r.y),visibleY-h,base.height-visibleY);
  return {x,y,w,h};
@@ -505,7 +506,7 @@ function applyPhotoRect(next,record=true,rebuildPanel=true){
  if(rebuildPanel)setStatus('Photo updated to '+next.w+' × '+next.h+' px · canvas unchanged');
  return true;
 }
-function commitPhotoSize(request){if(!applyPhotoRect(snapPhotoRect(request)))positionPhotoSelection()}
+function commitPhotoSize(request){const changed=applyPhotoRect(snapPhotoRect(request));if(!changed)positionPhotoSelection();return changed}
 function photoSizeFields(){
  const r=selectedPhotoRect();if(!r)return;
  heading(selectedPhoto.kind==='base'?'Main photo dimensions':'Selected overlay dimensions');
@@ -518,6 +519,13 @@ function photoSizeFields(){
  }
  panel.append(wrap);hint('Drag with one finger to move. Spread two fingers to enlarge; pinch together to shrink. Tap empty canvas to deselect.');
 }
+function photoScale(start,requested){
+ const r=canvas.getBoundingClientRect();
+ const minW=Math.min(base.width,24*base.width/Math.max(1,r.width)),minH=Math.min(base.height,24*base.height/Math.max(1,r.height));
+ const maximum=Math.min(base.width*4/start.w,base.height*4/start.h);
+ const minimum=Math.min(maximum,Math.max(minW/start.w,minH/start.h));
+ return clamp(requested,minimum,maximum);
+}
 function resizeRectFromHandle(start,handle,dx,dy){
  const minW=Math.min(12,base.width),minH=Math.min(12,base.height);
  let left=start.x,top=start.y,right=start.x+start.w,bottom=start.y+start.h;
@@ -529,6 +537,13 @@ function resizeRectFromHandle(start,handle,dx,dy){
   const ratio=start.w/start.h,changeX=Math.abs((right-left)/start.w-1),changeY=Math.abs((bottom-top)/start.h-1);
   if(changeX>=changeY){const h=(right-left)/ratio;if(handle.includes('n'))top=bottom-h;else bottom=top+h}
   else{const w=(bottom-top)*ratio;if(handle.includes('w'))left=right-w;else right=left+w}
+  const scale=photoScale(start,(right-left)/start.w),w=start.w*scale,h=start.h*scale;
+  left=handle.includes('w')?start.x+start.w-w:start.x;right=left+w;
+  top=handle.includes('n')?start.y+start.h-h:start.y;bottom=top+h;
+ }else{
+  const r=canvas.getBoundingClientRect(),minW=Math.min(base.width,24*base.width/Math.max(1,r.width)),minH=Math.min(base.height,24*base.height/Math.max(1,r.height));
+  if(right-left<minW){if(handle.includes('w'))left=right-minW;else right=left+minW}
+  if(bottom-top<minH){if(handle.includes('n'))top=bottom-minH;else bottom=top+minH}
  }
  return snapPhotoRect({x:left,y:top,w:right-left,h:bottom-top},handle.length===2);
 }
@@ -538,26 +553,29 @@ photoSelectionBox.addEventListener('pointerdown',e=>{
  if(!handle||!selectedPhoto||!base||crop)return;
  e.preventDefault();e.stopPropagation();
  const start=selectedPhotoRect();if(!start)return;
- photoResizeDrag={id:e.pointerId,handle:handle.dataset.photoHandle,start,from:pointerPosition(e),next:start};
+ cancelPhotoInteraction();
+ const layout=canvas.getBoundingClientRect();
+ photoResizeDrag={id:e.pointerId,handle:handle.dataset.photoHandle,start,layout,from:photoPoint(e,layout),next:start};
+ prepareGesturePreview();
  handle.setPointerCapture(e.pointerId);
  setStatus('Drag to set photo width and height; release to apply');
 });
 photoSelectionBox.addEventListener('pointermove',e=>{
  const d=photoResizeDrag;if(!d||d.id!==e.pointerId||!base)return;
- e.preventDefault();const p=pointerPosition(e);
+ e.preventDefault();if(!photoLayoutMatches(d.layout)){cancelPhotoInteraction();return}const p=photoPoint(e,d.layout);
  const angle=-(selectedPhoto?.kind==='overlay'?(overlays[selectedPhoto.index]?.rotation||0):0)*Math.PI/180,dx=p.x-d.from.x,dy=p.y-d.from.y;
  d.next=resizeRectFromHandle(d.start,d.handle,dx*Math.cos(angle)-dy*Math.sin(angle),dx*Math.sin(angle)+dy*Math.cos(angle));
- positionPhotoSelection(d.next);
+ queueGesturePreview(d.next);
 });
 function finishPhotoResize(e,cancel=false){
  const d=photoResizeDrag;if(!d||e.pointerId!==d.id)return;
- e.preventDefault();photoResizeDrag=null;
- if(!cancel)commitPhotoSize(d.next);
- else positionPhotoSelection();
+ e.preventDefault();if(!photoLayoutMatches(d.layout))cancel=true;photoResizeDrag=null;clearGesturePreview();
+ if(!cancel&&commitPhotoSize(d.next))return;
+ render();positionPhotoSelection();
 }
 photoSelectionBox.addEventListener('pointerup',e=>finishPhotoResize(e));
 photoSelectionBox.addEventListener('pointercancel',e=>finishPhotoResize(e,true));
-photoSelectionBox.addEventListener('lostpointercapture',e=>{if(photoResizeDrag?.id===e.pointerId){photoResizeDrag=null;positionPhotoSelection()}});
+photoSelectionBox.addEventListener('lostpointercapture',e=>{if(photoResizeDrag?.id===e.pointerId)cancelPhotoInteraction()});
 photoSelectionBox.addEventListener('keydown',e=>{
  const handle=e.target.closest('[data-photo-handle]');
  if(!handle||!selectedPhoto||!base)return;
@@ -664,7 +682,7 @@ function queueGesturePreview(rect){
  photoGestureFrame=requestAnimationFrame(()=>{
   photoGestureFrame=0;
   const next=queuedGestureRect;queuedGestureRect=null;
-  if(!photoGesture||!next||!selectedPhoto)return;
+  if((!photoGesture&&!photoResizeDrag)||!next||!selectedPhoto)return;
   if(gesturePreview)paintGesturePreview(next);
   positionPhotoSelection(next);positionSmartGuides(next);
  });
@@ -678,11 +696,27 @@ function clearGesturePreview(){
  photoGestureFrame=0;queuedGestureRect=null;gesturePreview=null;
  // Keep the last preview visible until the full-resolution render completes.
 }
-const gesturePoint=e=>pointerPosition(e);
+// Map every sample against the same canvas geometry. A tray/viewport resize
+// cancels the preview rather than interpreting layout movement as finger movement.
+function photoPoint(e,r){return {x:(e.clientX-r.left)*base.width/Math.max(1,r.width),y:(e.clientY-r.top)*base.height/Math.max(1,r.height)}}
+function photoLayoutMatches(layout){const r=canvas.getBoundingClientRect();return ['left','top','width','height'].every(k=>Math.abs(r[k]-layout[k])<=1)}
+const gesturePoint=e=>photoPoint(e,photoGesture?.layout||canvas.getBoundingClientRect());
+function cancelPhotoInteraction(){
+ const ids=[...activePhotoPointers.keys()];const resizing=photoResizeDrag;
+ const active=photoGesture||resizing||ids.length;
+ activePhotoPointers.clear();photoGesture=null;photoResizeDrag=null;
+ clearGesturePreview();hideGesturePreview();guides.hidden=true;
+ for(const id of ids){try{if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)}catch{}}
+ if(resizing){for(const handle of photoSelectionBox.querySelectorAll('[data-photo-handle]')){try{if(handle.hasPointerCapture(resizing.id))handle.releasePointerCapture(resizing.id)}catch{}}}
+ if(active&&base){render();positionPhotoSelection()}
+}
+
 const pointerDistance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function startPhotoPointer(e,keepSelection=false){
  if(!base||crop||brushActive||tab==='draw'||tab==='retouch'||!selectedPhoto||(selectedPhoto.kind==='base'&&!photoMoveEnabled))return false;
  const existing=activePhotoPointers.size;
+ if(existing>=2||activePhotoPointers.has(e.pointerId)){e.preventDefault();return true}
+ if(photoGesture&&!photoLayoutMatches(photoGesture.layout)){cancelPhotoInteraction();return false}
  // Invalidate a pending full-quality render before making the preview visible.
  ++renderToken;
  const previous=photoGesture;
@@ -691,14 +725,15 @@ function startPhotoPointer(e,keepSelection=false){
  try{canvas.setPointerCapture(e.pointerId)}catch{}
  e.preventDefault();
  if(existing===0||!photoGesture){
-  photoGesture={mode:'move',id:e.pointerId,first:gesturePoint(e),start:selectedPhotoRect(),last:null};
+  const layout=canvas.getBoundingClientRect();
+  photoGesture={mode:'move',id:e.pointerId,layout,first:photoPoint(e,layout),start:selectedPhotoRect(),last:null};
   prepareGesturePreview();
  }
  if(activePhotoPointers.size>=2){
   const pts=[...activePhotoPointers.values()].slice(0,2).map(p=>gesturePoint(p));
   const r=previousRect||selectedPhotoRect();
   if(r){
-   photoGesture={mode:'pinch',start:r,distance:Math.max(12,pointerDistance(pts[0],pts[1])),
+   photoGesture={mode:'pinch',layout:previous.layout,start:r,distance:Math.max(12,pointerDistance(pts[0],pts[1])),
     midpoint:{x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2},last:r};
    queueGesturePreview(r);
   }
@@ -706,7 +741,7 @@ function startPhotoPointer(e,keepSelection=false){
  return true;
 }
 function photoGestureRect(g){
- if(!g||!base||!selectedPhoto)return null;
+ if(!g||!base||!selectedPhoto||!photoLayoutMatches(g.layout))return null;
  if(g.mode==='move'){
   const p=activePhotoPointers.get(g.id);if(!p)return g.last;
   const now=gesturePoint(p);
@@ -715,7 +750,7 @@ function photoGestureRect(g){
  const pts=[...activePhotoPointers.values()].slice(0,2).map(p=>gesturePoint(p));
  if(pts.length<2)return g.last;
  const mid={x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
- const ratio=clamp(Math.max(12,pointerDistance(pts[0],pts[1]))/g.distance,.2,5);
+ const ratio=photoScale(g.start,Math.max(1,pointerDistance(pts[0],pts[1]))/g.distance);
  const w=g.start.w*ratio,h=g.start.h*ratio;
  const fractionX=(g.midpoint.x-g.start.x)/Math.max(1,g.start.w);
  const fractionY=(g.midpoint.y-g.start.y)/Math.max(1,g.start.h);
@@ -723,6 +758,7 @@ function photoGestureRect(g){
 }
 function progressPhotoGesture(){
  const g=photoGesture;if(!g||!selectedPhoto||crop)return;
+ if(!photoLayoutMatches(g.layout)){cancelPhotoInteraction();return}
  const next=photoGestureRect(g);if(!next)return;
  if(['x','y','w','h'].every(k=>Math.abs(next[k]-g.start[k])<.5))return;
  g.last=next;
@@ -730,6 +766,7 @@ function progressPhotoGesture(){
 }
 function finishPhotoPointer(e){
  if(!activePhotoPointers.has(e.pointerId))return false;
+ if(e.type==='pointercancel'||!photoLayoutMatches(photoGesture.layout)){cancelPhotoInteraction();return true}
  // Read final pointer position before releasing capture.
  activePhotoPointers.set(e.pointerId,{clientX:e.clientX,clientY:e.clientY});
  const g=photoGesture;
@@ -739,7 +776,7 @@ function finishPhotoPointer(e){
   if(activePhotoPointers.size===1){
    const [id,p]=activePhotoPointers.entries().next().value;
    const r=finalRect||g.last||selectedPhotoRect();
-   photoGesture={mode:'move',id,first:gesturePoint(p),start:r,last:r};
+   photoGesture={mode:'move',id,layout:g.layout,first:gesturePoint(p),start:r,last:r};
    queueGesturePreview(r);
   }else if(!activePhotoPointers.size){
    photoGesture=null;clearGesturePreview();
@@ -758,7 +795,86 @@ function finishPhotoPointer(e){
  return true;
 }
 
-function load(file){if(!file)return;if(dirty&&!confirm('Replace this photo and discard unsaved edits?'))return;const loadToken=++loadingToken;if(filterSession)finishFilters(false);if(!file.type.startsWith('image/')){setStatus('Please choose an image file');return}if(file.size>80*1024*1024){setStatus('Image is larger than 80 MB');return}const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);if(loadToken!==loadingToken)return;if(img.naturalWidth*img.naturalHeight>24000000){setStatus('Image exceeds the 24-megapixel editor limit');return}source=makeCanvas(img.naturalWidth,img.naturalHeight);source.getContext('2d').drawImage(img,0,0);base=clone(source);mask=makeCanvas(base.width,base.height);values=adjustments();preset='original';frame={style:'none',color:'#ffffff',width:20};overlays=[];selectedOverlay=-1;selectedTextIndex=-1;history=[];future=[];resizeAnchor=null;resizePlacement=null;resizeLast=null;canvasBackground=null;resizeBackground='#ffffff';crop=null;cropTarget='canvas';cropIndex=-1;photoBounds=null;selectedPhoto=null;photoResizeDrag=null;photoTransformSource=null;photoTransformMask=null;photoTransformSourceRect=null;setPhotoMove(true);filterAmount=1;dirty=false;documentVersion++;baseCache=null;zoom=1;if(innerWidth<768)closeDrawer();filename=file.name.replace(/\.[^.]+$/,'').replace(/[^a-z0-9-_ ]/gi,'_').slice(0,80)||'photo';$('fileName').textContent=file.name;syncCanvas();render();showPanel();updateHistory();$('recoveryBanner').hidden=true;setStatus('Image loaded · full resolution');scheduleAutosave()};img.onerror=()=>{URL.revokeObjectURL(url);setStatus('Could not decode image')};img.src=url}
+function load(file){if(!file)return;
+ if(dirty&&!confirm('Replace this photo and discard unsaved edits?'))return;
+ const loadToken=++loadingToken;
+ if(filterSession)finishFilters(false);
+ if(!file.type.startsWith('image/')){setStatus('Please choose an image file');
+ return}if(file.size>80*1024*1024){setStatus('Image is larger than 80 MB');
+ return}const url=URL.createObjectURL(file),img=new Image();
+ img.onload=()=>{URL.revokeObjectURL(url);
+ if(loadToken!==loadingToken)return;
+ if(img.naturalWidth*img.naturalHeight>24000000){setStatus('Image exceeds the 24-megapixel editor limit');
+ return}let imported,importedBase,importedMask;
+ try{imported=makeCanvas(img.naturalWidth,img.naturalHeight);
+ const c=imported.getContext('2d');
+ c.drawImage(img,0,0);
+ c.getImageData(0,0,1,1);
+ importedBase=clone(imported);
+ importedMask=makeCanvas(imported.width,imported.height);
+ if(!importedMask.getContext('2d'))throw Error('Canvas unavailable')}catch{setStatus('Could not open this image. Try a smaller JPEG or PNG.');
+ return}cancelPhotoInteraction();
+ finishCropDrag(null,true);
+ closeInlineTextEditor();
+ viewPointers.clear();
+ panDrag=null;
+ viewPinch=null;
+ painting=false;
+ paintPointerId=null;
+ activeStroke=null;
+ activePaintTarget=null;
+ lastPoint=null;
+ overlayDrag=null;
+ clearStrokePreview();
+ clearRetouchPreview();
+ brushActive=false;
+ tab='tools';
+ document.querySelectorAll('[data-tab]').forEach(e=>e.classList.toggle('active',e.dataset.tab==='tools'));
+ source=imported;
+ base=importedBase;
+ mask=importedMask;
+ values=adjustments();
+ preset='original';
+ frame={style:'none',color:'#ffffff',width:20};
+ overlays=[];
+ selectedOverlay=-1;
+ selectedTextIndex=-1;
+ history=[];
+ future=[];
+ resizeAnchor=null;
+ resizePlacement=null;
+ resizeLast=null;
+ canvasBackground=null;
+ resizeBackground='#ffffff';
+ crop=null;
+ cropTarget='canvas';
+ cropIndex=-1;
+ photoBounds=null;
+ selectedPhoto=null;
+ photoResizeDrag=null;
+ photoTransformSource=null;
+ photoTransformMask=null;
+ photoTransformSourceRect=null;
+ setPhotoMove(true);
+ filterAmount=1;
+ dirty=false;
+ documentVersion++;
+ baseCache=null;
+ zoom=1;
+ $('dropzone').scrollTo(0,0);
+ if(innerWidth<768)closeDrawer();
+ filename=file.name.replace(/\.[^.]+$/,'').replace(/[^a-z0-9-_ ]/gi,'_').slice(0,80)||'photo';
+ $('fileName').textContent=file.name;
+ syncCanvas();
+ render();
+ showPanel();
+ updateHistory();
+ $('recoveryBanner').hidden=true;
+ setStatus('Image loaded · full resolution');
+ scheduleAutosave()};
+ img.onerror=()=>{URL.revokeObjectURL(url);
+ setStatus('Could not decode image')};
+ img.src=url}
 function triggerUpload(){$('fileInput').click()}
 function button(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b}
 function heading(s){const h=document.createElement('h3');h.textContent=s;panel.append(h)}
@@ -1321,7 +1437,7 @@ $('filterApply').addEventListener('click',()=>finishFilters(true));
 $('filterCancel').addEventListener('click',()=>finishFilters(false));
 
 function selectTab(t){
- closeViewOptions();
+ cancelPhotoInteraction();closeViewOptions();
  if(!inlineTextInput.hidden)closeInlineTextEditor();
  if(filterSession){if(t==='filters')return;finishFilters(false)}
  if(sliderPreviewActive)stopQuickPreview();
@@ -1429,7 +1545,7 @@ function flip(horizontal){
  overlays=next;selectedPhoto=null;selectedTextIndex=-1;showPanel();render();
 }
 function beginCrop(target='canvas',panelTab='tools'){
- if(!base)return;finishCropDrag(null,true);viewPointers.clear();panDrag=null;viewPinch=null;setViewMode('select');if(!inlineTextInput.hidden)closeInlineTextEditor();selectedTextIndex=-1;positionTextSelection();brushActive=false;selectedPhoto=null;positionPhotoSelection();cropTarget=target==='overlay'&&selectedImage()&&!selectedImage().locked&&selectedImage().visible!==false?'overlay':target==='photo'?'photo':'canvas';
+ if(!base)return;cancelPhotoInteraction();finishCropDrag(null,true);viewPointers.clear();panDrag=null;viewPinch=null;setViewMode('select');if(!inlineTextInput.hidden)closeInlineTextEditor();selectedTextIndex=-1;positionTextSelection();brushActive=false;selectedPhoto=null;positionPhotoSelection();cropTarget=target==='overlay'&&selectedImage()&&!selectedImage().locked&&selectedImage().visible!==false?'overlay':target==='photo'?'photo':'canvas';
  cropIndex=cropTarget==='overlay'?selectedOverlay:-1;cropRatio='free';
  const b=cropBounds();if(!b){crop=null;positionCrop();setStatus('Move the photo onto the canvas before cropping.');return}crop={...b};
  positionCrop();tab=panelTab;document.querySelectorAll('[data-tab]').forEach(e=>e.classList.toggle('active',e.dataset.tab===panelTab));showPanel();setStatus('Drag inside the crop or its handles; outside clicks are ignored');
@@ -1672,7 +1788,7 @@ const endPaint=e=>{
  render();if(tab==='draw'||tab==='layers')showPanel();setStatus('Edit applied');
 };
 canvas.addEventListener('pointerup',endPaint);canvas.addEventListener('pointercancel',endPaint);
-canvas.addEventListener('lostpointercapture',e=>{if(painting&&e.pointerId===paintPointerId)endPaint({...e,pointerId:e.pointerId,type:'pointercancel'})});
+canvas.addEventListener('lostpointercapture',e=>{if(activePhotoPointers.has(e.pointerId))cancelPhotoInteraction();if(painting&&e.pointerId===paintPointerId)endPaint({...e,pointerId:e.pointerId,type:'pointercancel'})});
 $('cropBox').addEventListener('pointerdown',e=>{
  if(!crop||!base||drag||e.button!==0)return;
  e.preventDefault();e.stopPropagation();const layout=canvas.getBoundingClientRect(),p=pointerPosition(e),b=cropBounds(),r={x:(crop.x-b.x)/b.w,y:(crop.y-b.y)/b.h,w:crop.w/b.w,h:crop.h/b.h},from={x:(p.x-b.x)/b.w,y:(p.y-b.y)/b.h};
@@ -1810,7 +1926,7 @@ window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.return
 
 // Canvas view mode is separate from photo transformations.
 let viewMode='select',spacePan=false,panDrag=null,viewPointers=new Map(),viewPinch=null;
-function setViewMode(mode){viewMode=mode;$('panView').setAttribute('aria-pressed',String(mode==='pan'));$('dropzone').classList.toggle('pan-view',mode==='pan');setStatus(mode==='pan'?'Pan view · drag to navigate, pinch to zoom the canvas':'Select mode · drag photos or use their handles')}
+function setViewMode(mode){if(mode!==viewMode)cancelPhotoInteraction();viewMode=mode;$('panView').setAttribute('aria-pressed',String(mode==='pan'));$('dropzone').classList.toggle('pan-view',mode==='pan');setStatus(mode==='pan'?'Pan view · drag to navigate, pinch to zoom the canvas':'Select mode · drag photos or use their handles')}
 $('panelToggle').addEventListener('click',()=>{const app=document.querySelector('.app');if(innerWidth>=768){const collapsed=app.classList.toggle('inspector-collapsed');$('panelToggle').setAttribute('aria-expanded',String(!collapsed));layoutCanvas()}else if($('inspector').classList.contains('open'))closeDrawer();else selectTab(tab)});
 function setPhotoMove(enabled){photoMoveEnabled=!!enabled;$('movePhoto').setAttribute('aria-pressed',String(photoMoveEnabled));if(photoMoveEnabled){setViewMode('select');brushActive=false;setStatus('Move main photo enabled · drag the image, then switch off to keep it fixed')}else if(selectedPhoto?.kind==='base'){activePhotoPointers.clear();photoGesture=null;clearGesturePreview();hideGesturePreview()}positionPhotoSelection()}
 $('movePhoto').addEventListener('click',()=>{if(!base){setStatus('Open an image first');return}setPhotoMove(!photoMoveEnabled);if(photoMoveEnabled)selectTab('tools')});
@@ -1829,7 +1945,7 @@ viewZone.addEventListener('pointermove',e=>{
  else if(panDrag){viewZone.scrollLeft=panDrag.left-e.clientX+panDrag.x;viewZone.scrollTop=panDrag.top-e.clientY+panDrag.y}
 },true);
 function endPan(e){if(!viewPointers.has(e.pointerId))return;e.stopPropagation();viewPointers.delete(e.pointerId);viewPinch=null;panDrag=null;if(viewPointers.size===1){const [id,p]=[...viewPointers][0];panDrag={id,x:p.x,y:p.y,left:viewZone.scrollLeft,top:viewZone.scrollTop}}}
-viewZone.addEventListener('pointerup',endPan,true);viewZone.addEventListener('pointercancel',endPan,true);
+viewZone.addEventListener('pointerup',endPan,true);viewZone.addEventListener('pointercancel',endPan,true);viewZone.addEventListener('lostpointercapture',endPan,true);
 viewZone.addEventListener('wheel',e=>{if(!base||(!e.ctrlKey&&!e.metaKey))return;e.preventDefault();setViewZoom(zoom*Math.exp(-e.deltaY*.002))},{passive:false});
 $('gridView').addEventListener('click',()=>{const active=viewZone.classList.toggle('show-grid');$('gridView').setAttribute('aria-pressed',String(active));positionGrid()});
 const guides=document.createElement('div');guides.className='smart-guides';guides.innerHTML='<i class=vertical></i><i class=horizontal></i>';viewZone.append(guides);
@@ -1867,7 +1983,7 @@ document.addEventListener('keydown',e=>{
  if((e.key==='Delete'||e.key==='Backspace')&&selectedOverlay>=0){e.preventDefault();if(!overlays[selectedOverlay].locked)removeOverlay()}
 });
 document.addEventListener('keyup',e=>{if(e.code==='Space'&&spacePan){spacePan=false;setViewMode('select')}});
-window.addEventListener('blur',()=>{if(spacePan){spacePan=false;setViewMode('select')}});
+window.addEventListener('blur',()=>{cancelPhotoInteraction();viewPointers.clear();panDrag=null;viewPinch=null;if(spacePan){spacePan=false;setViewMode('select')}});
 
 // One SVG vocabulary for editor navigation and common actions.
 const iconPaths={tools:'<path d="m14 6 4-4 4 4-4 4M10 18l-4 4-4-4 4-4M9 9l6 6M4 4l16 16"/>',crop:'<path d="M6 3v15h15M3 6h15v15"/>',resize:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M4 4l6 6m10 10-6-6"/>',adjust:'<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>',filters:'<circle cx="9" cy="9" r="6"/><circle cx="15" cy="15" r="6"/>',retouch:'<path d="m15 3 6 6-11 11-7-7zM9 11l6 6"/>',text:'<path d="M4 6V3h16v3M12 3v18m-4 0h8"/>',elements:'<circle cx="8" cy="8" r="5"/><path d="M12 12h9v9h-9z"/>',layers:'<path d="m12 3 10 6-10 6L2 9zM2 13l10 6 10-6M2 17l10 6 10-6"/>',draw:'<path d="m16 3 5 5-12 12-7 2 2-7zM13 6l5 5"/>',frames:'<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" rx="1"/>',export:'<path d="M12 15V3m-5 5 5-5 5 5M4 14v7h16v-7"/>',undo:'<path d="M9 4 3 10l6 6M3 10h11a7 7 0 0 1 0 14"/>',redo:'<path d="m15 4 6 6-6 6m6-6H10a7 7 0 0 0 0 14"/>',plus:'<path d="M12 5v14M5 12h14"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>',check:'<path d="m4 12 5 5L20 6"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',unlock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0"/>',pan:'<path d="M8 13V5a2 2 0 0 1 4 0v7-8a2 2 0 0 1 4 0v8-5a2 2 0 0 1 4 0v10c0 4-3 5-7 5-3 0-5-2-6-4l-4-5a2 2 0 0 1 3-2l2 2"/>',grid:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18m6-18v18M3 9h18M3 15h18"/>'};
