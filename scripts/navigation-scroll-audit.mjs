@@ -31,12 +31,18 @@ try{
    await page.waitForFunction(()=>!document.documentElement.classList.contains('loox-apps-scroll-locked'));
    assert.ok(Math.abs(await page.evaluate(()=>scrollY)-y)<2,'Closing must restore scroll position');
   }
-  // App launcher uses the same document lock, including on desktop.
+  // The touch app sheet shares the mobile drawer scroll lock.
+  if(width<=900){
   {const rect=await page.locator('#loox-header-actions .loox-mobile-app-trigger').boundingBox();await page.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2);}
   assert.ok(Math.abs((await header.boundingBox()).y)<2,'App launcher must retain the header');
   await page.getByRole('button',{name:'Close apps',exact:true}).click();
   await page.waitForFunction(()=>!document.documentElement.classList.contains('loox-apps-scroll-locked'));
   assert.ok(Math.abs(await page.evaluate(()=>scrollY)-y)<2,'App close must restore scroll position');
+  }else{
+   const rect=await burger.boundingBox();await page.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2);
+   assert.ok(Math.abs((await header.boundingBox()).y)<2,'Desktop rail toggle must retain the scrolled header');
+   assert.ok(Math.abs(await page.evaluate(()=>scrollY)-y)<2,'Desktop rail toggle must retain scroll position');
+  }
   assert.equal(await page.locator('[data-loox-header-placeholder]').count(),0,'No leftover spacer');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow');
   checks++;console.log('PASS '+route+' scrolled menu/app cycle at '+width+'px');
