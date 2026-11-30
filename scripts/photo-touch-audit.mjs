@@ -10,8 +10,8 @@ try{
   // Keep this test isolated from authentication and external network dependencies.
   await page.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());
   await page.goto(base+'photo-editor.html');await page.locator('#panView svg').waitFor({state:'attached'});
-  const upload=async(w=1200,h=1800)=>{
-   await page.evaluate(async({w,h})=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#e3455b';x.fillRect(0,0,w,h);x.fillStyle='#1ea787';x.fillRect(w/2,0,w/2,h);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg'));const dt=new DataTransfer();dt.items.add(new File([blob],'touch-fixture.jpg',{type:'image/jpeg'}));const input=document.querySelector('#fileInput');input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}))},{w,h});
+  const upload=async(w=1200,h=1800,mime="image/jpeg")=>{
+   await page.evaluate(async({w,h,mime})=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#e3455b';x.fillRect(0,0,w,h);x.fillStyle='#1ea787';x.fillRect(w/2,0,w/2,h);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg'));const dt=new DataTransfer();dt.items.add(new File([blob],'touch-fixture.jpg',{type:mime}));const input=document.querySelector('#fileInput');input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}))},{w,h,mime});
    await page.waitForFunction(({w,h})=>document.querySelector('#dimensions').textContent===`${w} × ${h}`,{w,h});await idle(page);
   };
   const pixels=()=>page.locator('#canvas').evaluate(c=>{const x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>0)n++;return n/(c.width*c.height)});
@@ -58,6 +58,20 @@ try{
   r=await canvas();a=point(r);await touch('touchStart',[a]);await touch('touchMove',[{x:a.x+10,y:a.y+10}]);
   await page.setViewportSize({width,height:740});await idle(page);await touch('touchMove',[{x:a.x+11,y:a.y+11}]);await touch('touchEnd',[]);
   assert.ok(await pixels()>.99,'Layout changes cancel movement instead of jumping');
+  // Text handles use native pointer capture too. Cancellation must not survive import.
+  await page.locator(`${width<768?'.mobile-bar':'.rail'} [data-tab="text"]`).click();
+  await page.getByRole('button',{name:'＋ Add heading',exact:true}).click();
+  await page.locator('.photo-inline-text-editor').fill('Test');await page.locator('.photo-inline-text-editor').press('Escape');
+  await page.locator('#finishTool').click();await idle(page);
+  const textHandle=page.locator('[data-text-handle="se"]');let th=await textHandle.boundingBox();assert.ok(th,'Text resize handle visible');
+  const startResize=async()=>{th=await textHandle.boundingBox();await page.mouse.move(th.x+th.width/2,th.y+th.height/2);await page.mouse.down();await page.mouse.move(th.x+th.width/2+12,th.y+th.height/2+10,{steps:4});await idle(page)};
+  await startResize();assert.equal(await page.locator('.photo-gesture-preview').isVisible(),true,'Text resizes live');
+  await page.locator('.text-layer-selection').evaluate(el=>{for(let id=1;id<100;id++)if(el.hasPointerCapture(id))el.releasePointerCapture(id)});await page.mouse.up();await idle(page);
+  assert.equal(await page.locator('.photo-gesture-preview').isVisible(),false,'Lost text capture cancels live preview');
+  await startResize();await upload(900,1200,'');await page.mouse.move(100,200);await page.mouse.up();await idle(page);
+  assert.ok(await pixels()>.99,'Empty MIME image imports during text resize without stale gesture errors');
+  assert.equal(await page.locator('.text-layer-selection').isVisible(),false,'Old text selection cleared on import');
+  if(width===390){await upload(4032,3024);assert.ok(await pixels()>.99,'12-megapixel camera photo imports at full resolution')}
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No page horizontal overflow');
   assert.deepEqual(errors,[]);console.log(`PASS native photo import/move/resize/pinch/capture/layout at ${width}px`);await context.close();
  }
