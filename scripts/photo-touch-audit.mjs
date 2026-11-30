@@ -40,7 +40,7 @@ try{
   const smallA=point(r,.43,.46),smallB=point(r,.57,.54);await touch('touchMove',[smallA,smallB]);
   const before=await selected();
   await touch('touchStart',[smallA,smallB,{...point(r,.5,.7),id:3}]);
-  const after=await selected();assert.ok(Math.abs(before.width-after.width)<2,'Third touch does not reset pinch');
+  const after=await selected();assert.ok(Math.abs(before.width-after.width)<2,`Third touch does not reset pinch: ${JSON.stringify({before,after})}`);
   await touch('touchCancel',[]);assert.ok(await pixels()>.99,'Cancelled pinch rolls back');
   // Loss of native capture must restore rendering, including after a new import.
   r=await canvas();a=point(r);await page.mouse.move(a.x,a.y);await page.mouse.down();await page.mouse.move(a.x+10,a.y+10);
