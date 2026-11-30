@@ -1183,7 +1183,7 @@ function finishTextGesture(e,cancel=false){
   if(tab==='text'||tab==='layers')showPanel();
  }else{
   canvas.style.opacity='';gestureCanvas.hidden=true;
-  positionTextSelection();
+  render();positionTextSelection();
   if(!cancel&&g.mode==='move')setStatus('Text selected · tap Edit or drag Move');
  }
  return true;
