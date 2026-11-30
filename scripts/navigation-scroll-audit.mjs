@@ -24,7 +24,8 @@ try{
    await page.waitForFunction(()=>document.documentElement.classList.contains('loox-apps-scroll-locked'));
    const box=await header.boundingBox();
    assert.ok(Math.abs(box.y)<2&&Math.abs(box.x)<2&&Math.abs(box.width-width)<2,'Opening a scrolled drawer must retain the whole header');
-   assert.ok(Math.abs(await page.locator('main').evaluate(n=>n.getBoundingClientRect().top)-stable)<2,'Lock must not jump the article');
+   const lockedMain=await page.locator('main').evaluate(n=>n.getBoundingClientRect().top);
+   assert.ok(Math.abs(lockedMain-stable)<2,'Lock must not jump the article: '+JSON.stringify({route,width,stable,lockedMain,y,layout:await page.evaluate(()=>({bodyTop:document.body.getBoundingClientRect().top,scroll:scrollY,space:document.querySelector('[data-loox-header-placeholder]')?.getBoundingClientRect().height}))}));
    assert.ok(Math.abs((await page.locator('#loox-sitewide-drawer').boundingBox()).y-64)<2,'Drawer must sit below the header');
    await burger.click();
    await page.waitForFunction(()=>!document.documentElement.classList.contains('loox-apps-scroll-locked'));
