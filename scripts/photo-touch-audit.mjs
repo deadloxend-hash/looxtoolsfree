@@ -9,7 +9,7 @@ try{
   page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
   // Keep this test isolated from authentication and external network dependencies.
   await page.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());
-  await page.goto(base+'photo-editor.html');await page.locator('#panView svg').waitFor();
+  await page.goto(base+'photo-editor.html');await page.locator('#panView svg').waitFor({state:'attached'});
   const upload=async(w=1200,h=1800)=>{
    await page.evaluate(async({w,h})=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#e3455b';x.fillRect(0,0,w,h);x.fillStyle='#1ea787';x.fillRect(w/2,0,w/2,h);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg'));const dt=new DataTransfer();dt.items.add(new File([blob],'touch-fixture.jpg',{type:'image/jpeg'}));const input=document.querySelector('#fileInput');input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}))},{w,h});
    await page.waitForFunction(({w,h})=>document.querySelector('#dimensions').textContent===`${w} × ${h}`,{w,h});await idle(page);
