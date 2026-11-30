@@ -20,19 +20,19 @@ try{
   assert.ok(Math.abs((await header.boundingBox()).y)<2,'Header must stay visible before opening '+route+' at '+width);
   const stable=await page.locator('main').evaluate(n=>n.getBoundingClientRect().top);
   if(width<=900){
-   await burger.click();
+   {const rect=await burger.boundingBox();await page.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2);}
    await page.waitForFunction(()=>document.documentElement.classList.contains('loox-apps-scroll-locked'));
    const box=await header.boundingBox();
    assert.ok(Math.abs(box.y)<2&&Math.abs(box.x)<2&&Math.abs(box.width-width)<2,'Opening a scrolled drawer must retain the whole header');
    const lockedMain=await page.locator('main').evaluate(n=>n.getBoundingClientRect().top);
    assert.ok(Math.abs(lockedMain-stable)<2,'Lock must not jump the article: '+JSON.stringify({route,width,stable,lockedMain,y,layout:await page.evaluate(()=>({bodyTop:document.body.getBoundingClientRect().top,scroll:scrollY,space:document.querySelector('[data-loox-header-placeholder]')?.getBoundingClientRect().height}))}));
    assert.ok(Math.abs((await page.locator('#loox-sitewide-drawer').boundingBox()).y-64)<2,'Drawer must sit below the header');
-   await burger.click();
+   {const rect=await burger.boundingBox();await page.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2);}
    await page.waitForFunction(()=>!document.documentElement.classList.contains('loox-apps-scroll-locked'));
    assert.ok(Math.abs(await page.evaluate(()=>scrollY)-y)<2,'Closing must restore scroll position');
   }
   // App launcher uses the same document lock, including on desktop.
-  await page.locator('#loox-header-actions .loox-mobile-app-trigger').click();
+  {const rect=await page.locator('#loox-header-actions .loox-mobile-app-trigger').boundingBox();await page.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2);}
   assert.ok(Math.abs((await header.boundingBox()).y)<2,'App launcher must retain the header');
   await page.getByRole('button',{name:'Close apps',exact:true}).click();
   await page.waitForFunction(()=>!document.documentElement.classList.contains('loox-apps-scroll-locked'));
