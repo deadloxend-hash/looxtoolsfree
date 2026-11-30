@@ -1,0 +1,31 @@
+/* Monthly creator discovery, scoped to Community and its native dialog. */
+.loox-top-creators{width:100%;min-width:0;margin:4px 0 24px;color:#eaf2ff}
+.loox-top-creators-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px;min-width:0}
+.loox-top-creators-head>div{min-width:0}
+.loox-top-creators-head h2{margin:0;font:650 clamp(17px,2vw,22px)/1.3 Inter,system-ui,sans-serif;letter-spacing:-.025em;color:#eef4ff}
+.loox-top-creators-period{margin:6px 0 0;color:#91a2ba;font:400 12px/1.5 Inter,system-ui,sans-serif}
+.loox-top-creators-all,.loox-top-creators-retry,.loox-top-creators-more,.loox-top-creators-close{font:600 13px/1.4 Inter,system-ui,sans-serif;cursor:pointer;color:#a6ccff;border:1px solid #2a405c;border-radius:10px;background:#101b2d;padding:9px 13px;flex:none}
+.loox-top-creators-all{background:transparent;border-color:transparent;padding-right:0;white-space:nowrap}
+.loox-top-creators-all:disabled{opacity:.4;cursor:default}
+.loox-top-creators-rail{display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;margin:0;padding:2px 1px 10px;list-style:none;max-width:100%;scrollbar-width:thin;scrollbar-color:#34445c transparent}
+.loox-top-creator-card{display:flex;align-items:center;gap:12px;min-width:0;flex:0 0 320px;max-width:100%;padding:16px;border:1px solid #26364c;border-radius:18px;background:#101a2b;scroll-snap-align:start;box-sizing:border-box}
+.loox-top-creator-profile{display:flex;align-items:center;gap:11px;min-width:0;flex:1;color:#eaf2ff;text-decoration:none}
+.loox-top-creator-avatar{position:relative;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#22334b;color:#b8d8ff;flex:none;overflow:hidden;font:700 20px/1 system-ui}
+.loox-top-creator-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.loox-top-creator-copy{display:grid;gap:4px;min-width:0;font:400 12px/1.4 Inter,system-ui,sans-serif;color:#9dacc0}
+.loox-top-creator-copy strong{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#edf4ff}
+.loox-top-creator-follow,.loox-top-creator-own{flex:none;border:1px solid #6dabf1;border-radius:999px;padding:8px 13px;background:#78b7ff;color:#081320;font:650 12px/1.4 Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+.loox-top-creator-follow[aria-pressed=true]{background:#17263c;border-color:#354c69;color:#cae2ff}
+.loox-top-creator-follow:disabled{opacity:.6;cursor:wait}
+.loox-top-creators-status{font:400 13px/1.6 Inter,system-ui,sans-serif;color:#a6b7cc;margin:6px 0 10px;overflow-wrap:anywhere}
+.loox-top-creators-status:empty{display:none}
+.loox-top-creators-retry{margin-left:10px}
+.loox-top-creators-dialog{box-sizing:border-box;width:min(680px,calc(100vw - 24px));max-height:82dvh;overflow:auto;border:1px solid #30455f;border-radius:20px;padding:24px;background:#0d1727;color:#eaf2ff}
+.loox-top-creators-dialog::backdrop{background:#020710b3}
+.loox-top-creators-close{font-size:23px;line-height:1;width:38px;height:38px;padding:4px}
+.loox-top-creators-list{display:grid;gap:10px;list-style:none;margin:18px 0;padding:0}
+.loox-top-creators-list .loox-top-creator-card{width:100%;max-width:none}
+.loox-top-creators-more{width:100%}
+.loox-top-creators-more[hidden]{display:none}
+.loox-top-creators :is(a,button):focus-visible,.loox-top-creators-dialog :is(a,button):focus-visible{outline:2px solid #a6ccff;outline-offset:3px}
+@media(max-width:700px){.loox-top-creators{margin:0 0 18px}.loox-top-creators-head{gap:8px;margin-bottom:12px}.loox-top-creators-head h2{font-size:17px}.loox-top-creators-period{font-size:11px}.loox-top-creator-card{flex-basis:min(310px,calc(100vw - 44px));padding:13px;gap:9px;border-radius:15px}.loox-top-creator-avatar{width:44px;height:44px}.loox-top-creators-dialog{padding:18px 14px}.loox-top-creators-dialog .loox-top-creators-head h2{font-size:18px}.loox-top-creators-list .loox-top-creator-card{padding:12px}.loox-top-creator-follow,.loox-top-creator-own{padding:8px 11px}}

@@ -1,3 +1,4 @@
+import {mountTopCreators} from './top-creators.js?v=top-creators-20261130-1';
 import {confirmDialog,promptDialog} from './loox-ui.js?v=ui-20261125';
 import {state,auth,initialize} from './account.js?v=auth-20261127';
 import {cloudRequest} from './profile-cloudflare.js?v=settings-2-20261124';
@@ -644,6 +645,7 @@ if(page==='community.html'){
   overflow.querySelectorAll('nav a').forEach(link=>link.addEventListener('click',()=>{overflow.open=false;}));
  }
 }
+if(page==='community.html')mountTopCreators({host:root,state,auth});
 await community.show();
 if(new URLSearchParams(location.search).get('notifications')==='1'){
  const dest=new URL(location.href);dest.searchParams.delete('notifications');

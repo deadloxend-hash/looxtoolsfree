@@ -1,0 +1,22 @@
+name: Monthly top creators UI
+on:
+  push:
+    paths: ['platform/top-creators*', 'platform/community-page.js', 'community.html', 'tests/top-creators-fixture.html', 'scripts/top-creators-audit.mjs', '.github/workflows/top-creators.yml']
+  pull_request:
+    paths: ['platform/top-creators*', 'platform/community-page.js', 'community.html', 'tests/top-creators-fixture.html', 'scripts/top-creators-audit.mjs', '.github/workflows/top-creators.yml']
+permissions:
+  contents: read
+jobs:
+  creator-cards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+      - name: Check monthly creators without production follows or account changes
+        run: |
+          python3 -m http.server 8773 --bind 127.0.0.1 >/tmp/loox-creators-server.log 2>&1 &
+          node scripts/top-creators-audit.mjs
