@@ -763,7 +763,7 @@ function progressPhotoGesture(){
  const g=photoGesture;if(!g||!selectedPhoto||crop)return;
  if(!photoLayoutMatches(g.layout)){cancelPhotoInteraction();return}
  const next=photoGestureRect(g);if(!next)return;
- if(['x','y','w','h'].every(k=>Math.abs(next[k]-g.start[k])<.5))return;
+ if(g.last&&['x','y','w','h'].every(k=>Math.abs(next[k]-g.last[k])<.5))return;
  g.last=next;
  queueGesturePreview(next);
 }
@@ -773,7 +773,7 @@ function finishPhotoPointer(e){
  // Read final pointer position before releasing capture.
  activePhotoPointers.set(e.pointerId,{clientX:e.clientX,clientY:e.clientY});
  const g=photoGesture;
- const cancelled=e.type==='pointercancel';const finalRect=cancelled?null:g?(photoGestureRect(g)||g.last):null;if(cancelled)activePhotoPointers.clear();
+ const finalRect=g?(photoGestureRect(g)||g.last):null;
  activePhotoPointers.delete(e.pointerId);
  if(g){
   if(activePhotoPointers.size===1){
@@ -1929,9 +1929,9 @@ window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.return
 
 // Canvas view mode is separate from photo transformations.
 let viewMode='select',spacePan=false,panDrag=null,viewPointers=new Map(),viewPinch=null;
-function setViewMode(mode){if(mode!==viewMode)cancelPhotoInteraction();viewMode=mode;$('panView').setAttribute('aria-pressed',String(mode==='pan'));$('dropzone').classList.toggle('pan-view',mode==='pan');setStatus(mode==='pan'?'Pan view · drag to navigate, pinch to zoom the canvas':'Select mode · drag photos or use their handles')}
+function setViewMode(mode){if(mode!==viewMode){cancelPhotoInteraction();viewPointers.clear();panDrag=null;viewPinch=null}viewMode=mode;$('panView').setAttribute('aria-pressed',String(mode==='pan'));$('dropzone').classList.toggle('pan-view',mode==='pan');setStatus(mode==='pan'?'Pan view · drag to navigate, pinch to zoom the canvas':'Select mode · drag photos or use their handles')}
 $('panelToggle').addEventListener('click',()=>{const app=document.querySelector('.app');if(innerWidth>=768){const collapsed=app.classList.toggle('inspector-collapsed');$('panelToggle').setAttribute('aria-expanded',String(!collapsed));layoutCanvas()}else if($('inspector').classList.contains('open'))closeDrawer();else selectTab(tab)});
-function setPhotoMove(enabled){photoMoveEnabled=!!enabled;$('movePhoto').setAttribute('aria-pressed',String(photoMoveEnabled));if(photoMoveEnabled){setViewMode('select');brushActive=false;setStatus('Move main photo enabled · drag the image, then switch off to keep it fixed')}else if(selectedPhoto?.kind==='base'){activePhotoPointers.clear();photoGesture=null;clearGesturePreview();hideGesturePreview()}positionPhotoSelection()}
+function setPhotoMove(enabled){photoMoveEnabled=!!enabled;$('movePhoto').setAttribute('aria-pressed',String(photoMoveEnabled));if(photoMoveEnabled){setViewMode('select');brushActive=false;setStatus('Move main photo enabled · drag the image, then switch off to keep it fixed')}else if(selectedPhoto?.kind==='base')cancelPhotoInteraction();positionPhotoSelection()}
 $('movePhoto').addEventListener('click',()=>{if(!base){setStatus('Open an image first');return}setPhotoMove(!photoMoveEnabled);if(photoMoveEnabled)selectTab('tools')});
 $('panView').addEventListener('click',()=>setViewMode(viewMode==='pan'?'select':'pan'));
 function setViewZoom(value){zoom=clamp(value,.2,8);layoutCanvas()}
